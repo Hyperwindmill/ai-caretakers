@@ -159,6 +159,13 @@ and poses as the pane; the random wander with peeking; then the options.
 - The engine refuses a scene that embeds anything, so a pose must be plain
   vector. All eleven poses of the two packs pass its check.
 - On a phone the scene is small and the message box covers most of it.
+- No veil from the app (`glass` at opacity 0). First use in the desktop app
+  showed faint vertical stripes beside the text: the app fades its veil out
+  there, and a veil of the window's own color, masked, is off by one level in
+  places from 8-bit rounding. Reproduced in Chromium with a masked panel; the
+  app's own code was not read. The scene keeps the text readable instead: the
+  avatar is drawn at a quarter strength behind the text, and at 40% where the
+  window is under 1200 px wide.
 
 
 ## Solid base (built 2026-12-26)

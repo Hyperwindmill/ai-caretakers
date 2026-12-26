@@ -9,7 +9,10 @@ import { REST, goBack, hurryHome, isHome, setOut } from './wander'
 
 const PANE = 'companion'
 const SCENE = 'companion'
-const GLASS = { blur: 0, opacity: 0.75 } // how much the panels veil the avatar: the text stays readable
+// No veil from the app: it fades out beside the text through a mask, and one of
+// the window's own color leaves faint vertical stripes there, from the rounding.
+// The scene fades the avatar instead, where it is behind the text.
+const GLASS = { blur: 0, opacity: 0 }
 const TOOL = 'mcp__companion__pose'
 const ACTIVATE = 'mcp__companion__activate'
 const APP = 'mcp__companion__app'

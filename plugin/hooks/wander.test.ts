@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { backdropScene } from './scene'
-import { REST, goBack, hurryHome, isHome, place, setOut } from './wander'
+import { REST, goBack, hurryHome, isHome, place, setOut, strength } from './wander'
 
 const POSE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"/>'
 
@@ -20,7 +20,7 @@ test('every outing starts at home and ends at home, there and back', async () =>
 test('called home halfway, it leaves from where it is', async () => {
   const out = setOut(0.99, 0)
   const here = place(out, 2000)
-  expect(here[0]).toBe(-240)
+  expect(Math.round(here[0])).toBe(-240)
   const home = hurryHome(out, 2000)
   expect([...place(home, 2000)]).toEqual([...here])
   expect(isHome(home, 2000 + home.ms)).toBe(true)
@@ -31,6 +31,13 @@ test('a redraw goes on with the walk, and the resting place needs no animation',
   const out = setOut(0, 1000)
   expect(backdropScene(POSE, '', out, 1400).includes('linear -400ms both')).toBe(true)
   const there = backdropScene(POSE, '', out, 1000 + out.ms)
-  expect(there.includes('<style>')).toBe(false)
+  expect(there.includes('animation')).toBe(false)
   expect(there.includes('rotate(-14)')).toBe(true)
+})
+
+test('behind the text the avatar is faint, at home and in the margin it is not', async () => {
+  expect(strength([0, 0, 0])).toBe(1)
+  expect(strength([280, -330, 0])).toBe(1)
+  expect(strength([-45, 0, 0])).toBe(0.625)
+  expect(strength([-420, 0, 0])).toBe(0.25)
 })

@@ -1,6 +1,6 @@
 {
   "name": "companion",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A companion beside the chat: a persona with a role and an animated avatar that shows what the session is doing.",
   "types": "./types/index.d.ts",
   "userConfig": {

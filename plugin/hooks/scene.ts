@@ -1,5 +1,5 @@
 import type { Walk } from '../types'
-import { REST, place, stops } from './wander'
+import { REST, place, stops, strength } from './wander'
 
 // The window backdrop as one SVG: the pose in the bottom right corner, beside
 // the conversation and above the message box, with the line in a bubble over it.
@@ -12,6 +12,8 @@ const Y = H - SIZE - 170 // clear of the message box
 const WRAP = 26 // characters on a bubble's row
 const ROW = 26
 const HOP_MS = 480
+// In a narrow window the text reaches the avatar's corner too.
+const NARROW = '@media (max-width:1200px){.companion-seat{opacity:.4}}'
 
 function escape(text: string): string {
   return text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -47,14 +49,14 @@ function bubble(line: string): string {
 // in the markup too, for people whose app takes the animation out.
 function motion(walk: Walk, now: number): { style: string; rest: string } {
   const [right, down, lean] = place(walk, Infinity)
-  const rest = `translate(${X + SIZE / 2 + right} ${Y + SIZE + down}) rotate(${lean})`
+  const rest = `transform="translate(${X + SIZE / 2 + right} ${Y + SIZE + down}) rotate(${lean})" opacity="${strength([right, down, lean])}"`
   const past = Math.max(0, Math.round(now - walk.start))
-  if (past >= walk.ms) return { style: '', rest }
+  if (past >= walk.ms) return { style: `<style>${NARROW}</style>`, rest }
   const frames = stops(walk).map(({ at, point: [r, d, l] }) =>
-    `${+(at * 100).toFixed(2)}%{transform:translate(${Math.round(X + SIZE / 2 + r)}px,${Math.round(Y + SIZE + d)}px) rotate(${Math.round(l)}deg)}`).join('')
+    `${+(at * 100).toFixed(2)}%{transform:translate(${Math.round(X + SIZE / 2 + r)}px,${Math.round(Y + SIZE + d)}px) rotate(${Math.round(l)}deg);opacity:${strength([r, d, l])}}`).join('')
   const hops = Math.max(1, Math.round(walk.ms / HOP_MS))
   return {
-    style: `<style>@keyframes companion-walk{${frames}}@keyframes companion-hop{50%{transform:translate(0,-16px)}}`
+    style: `<style>${NARROW}@keyframes companion-walk{${frames}}@keyframes companion-hop{50%{transform:translate(0,-16px)}}`
       + `.companion-walk{animation:companion-walk ${walk.ms}ms linear -${past}ms both}`
       + `.companion-hop{animation:companion-hop ${walk.ms / hops}ms ease-in-out -${past}ms ${hops}}</style>`,
     rest,
@@ -66,7 +68,7 @@ function motion(walk: Walk, now: number): { style: string; rest: string } {
 export function backdropScene(pose: string, line: string, walk: Walk = REST, now = 0): string {
   const { style, rest } = motion(walk, now)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax meet">${style}`
-    + `<g class="companion-walk" transform="${rest}"><g class="companion-hop">`
+    + `<g class="companion-seat"><g class="companion-walk" ${rest}><g class="companion-hop">`
     + `<svg x="${-SIZE / 2}" y="${-SIZE}" width="${SIZE}" height="${SIZE}" viewBox="0 0 200 200">${pose.slice(pose.indexOf('<svg'))}</svg>`
-    + `</g></g>${bubble(line)}</svg>`
+    + `</g></g></g>${bubble(line)}</svg>`
 }
