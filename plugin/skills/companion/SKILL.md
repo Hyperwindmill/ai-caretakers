@@ -17,4 +17,6 @@ If no name was given, call it with an empty name: the person's favorite comes. I
 
 If the person has a companion that is not on this computer, or wants to change companions or options in a page, use the `companion-app` skill.
 
+The avatar goes where the user clicks on the empty window beside the chat, and stays there. To put it back in its corner, call `mcp__companion__app` with action `corner`.
+
 If the tool does not exist, the companion mod is not loaded in this session: say so and stop.

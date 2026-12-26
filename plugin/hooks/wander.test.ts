@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { backdropScene } from './scene'
-import { REST, goBack, hurryHome, isHome, place, setOut, strength } from './wander'
+import { REST, goBack, hurryHome, isHome, place, setOut, spotAt, strength, toSpot } from './wander'
 
 const POSE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"/>'
 
@@ -40,4 +40,18 @@ test('behind the text the avatar is faint, at home and in the margin it is not',
   expect(strength([280, -330, 0])).toBe(1)
   expect(strength([-45, 0, 0])).toBe(0.625)
   expect(strength([-420, 0, 0])).toBe(0.25)
+})
+
+test('from a spot it strolls toward the text, whichever side that is on', async () => {
+  const far = (x: number) => { const out = setOut(0.99, 0, { x, y: 0.5 }); return place(out, out.ms / 2) }
+  expect(far(0.9)[0]).toBe(-420)
+  expect(far(0.1)[0]).toBe(420)
+  expect(strength(far(0.1), { x: 0.1, y: 0.5 })).toBe(0.25)
+  expect(strength(far(0.1), { x: 0.9, y: 0.5 })).toBe(1)
+})
+
+test('a spot is whole in the window, and a kept one that makes no sense is none', async () => {
+  expect(spotAt(1, 0)).toEqual({ x: 0.925, y: 0.12 })
+  expect(toSpot({ x: 0.5, y: 2 })).toEqual({ x: 0.5, y: 0.88 })
+  for (const bad of [null, {}, { x: '0.5', y: 0.5 }, { x: 0.5 }]) expect(toSpot(bad)).toBe(null)
 })

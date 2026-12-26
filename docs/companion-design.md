@@ -279,3 +279,20 @@ the folder the session works in.
 - Seen running in headless sessions: with no folder it warned; given one, it
   read the linked file and followed it; a new session did so by itself.
 - Memory is not built.
+
+## Where the person puts it (built 2026-12-26, not yet seen in the desktop app)
+
+An open right sidebar covers the corner the avatar lives in, and a mod is not told
+that the sidebar is open. So the person decides: a click on the bare window beside
+the chat (`ui.pointer`, desktop only) moves the avatar there.
+
+- The spot is the avatar's middle, as fractions of the window, kept in `spot.json`
+  in the person's companions folder: one per computer, for every companion. Action
+  `corner` of `mcp__companion__app` takes it back to the corner.
+- The scene does not know the window's shape, so a placed avatar is drawn in a
+  nested SVG moved by percentages. Size is unchanged; it is kept clear of the edges.
+- Outings start from the spot: a few steps, and the stroll toward the text,
+  mirrored in the left half. The bubble opens toward the middle of the window, and
+  underneath near the top.
+- Any click on the bare backdrop moves it. That is accepted: another click fixes it.
+- If this is not enough, the next idea is a small pane with `placement: "widget"`.

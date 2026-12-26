@@ -1,11 +1,11 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Active, AppLink, Mood, Pack, Settings, Walk } from '../types'
+import type { Active, AppLink, Mood, Pack, Settings, Spot, Walk } from '../types'
 import { docsIn, isAppUrl, mark, refreshNote, toPack, toSettings, verdict } from './app'
 import { STATE_POSES, currentId, currentPose, isSlug, personaSection, workspaceNote } from './pack'
 import { backdropScene } from './scene'
-import { REST, goBack, hurryHome, isHome, setOut } from './wander'
+import { REST, goBack, hurryHome, isHome, land, setOut, spotAt, toSpot } from './wander'
 
 const PANE = 'companion'
 const SCENE = 'companion'
@@ -24,12 +24,14 @@ const active = atom({ plugin: 'companion', key: 'active' } as const, null as Act
 // ends with the process, and a session opened again starts from this.
 const who = atom({ plugin: 'companion', key: 'who' } as const, '', { shape: 'who-1' })
 const mood = atom({ plugin: 'companion', key: 'mood' } as const, { state: 'idle', flash: null } as Mood, { shape: 'mood-1' })
+const spot = atom({ plugin: 'companion', key: 'spot' } as const, null as Spot | null, { shape: 'spot-1' })
 const walk = atom({ plugin: 'companion', key: 'walk' } as const, REST as Walk, { shape: 'walk-1' })
 
-// The person's own folder: one folder per companion, app.json (which app holds
-// them), settings.json (the app's options) and workspaces.json (each companion's
-// folder on this computer). It is outside the plugin's folder, which an update
-// replaces.
+// The person's own folder, outside the plugin's, which an update replaces. It
+// holds one folder per companion, app.json (which app holds them) and
+// settings.json (the app's options); and, for this computer alone,
+// workspaces.json (each companion's folder) and spot.json (where the avatar was
+// put).
 async function home($: any, options: Record<string, unknown>): Promise<string> {
   if (options.packs) return String(options.packs)
   return `${(await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))}/.claude/companions`
@@ -194,6 +196,8 @@ function offerTool($: any, a: Active) {
 let isEarly = false // shown before any app was there: which seat it can have is still open
 async function show($: any, a: Active, options: Record<string, unknown>) {
   isEarly = !(await $.session.surfaces()).length
+  const kept = toSpot(await readJson($, `${await home($, options)}/spot.json`).catch(() => null))
+  await update($, spot, () => kept)
   if (options.seat !== 'pane' && (await $.theme.set({ backdrop: { scene: SCENE, glass: GLASS } })).isDrawn) {
     if (options.wander !== false) roam($, atHome())
     return
@@ -238,7 +242,7 @@ async function wander($: any, round: number) {
   if (state !== 'idle' || (shown && shown.until > now)) return roam($, atHome())
   const was = await read($, walk)
   const out = isHome(was, now)
-  const next = out ? setOut(Math.random(), now) : goBack(was, now)
+  const next = out ? setOut(Math.random(), now, await read($, spot)) : goBack(was, now)
   await update($, walk, () => next)
   roam($, next.ms + (isHome(next, now + next.ms) ? atHome() : away()))
 }
@@ -303,11 +307,11 @@ export const register: Register = (on, options) => {
     await $.tool.register({
       name: 'app',
       title: 'Companion: app',
-      description: 'The local side of the companions app, an artifact holding the person\'s companions and options. Call it only when a companion skill or tool says so. "status": which app this computer uses. "prepare": write the app\'s files and the person\'s companions into the folder `dir`, to publish. "link": remember the app at `url`. "pull": take documents saved from the app at `paths` onto this computer. "workspace": set the folder `dir` as the workspace of the companion in `ids` on this computer, or forget it when `dir` is empty; it needs no app.',
+      description: 'The local side of the companions app, an artifact holding the person\'s companions and options. Call it only when a companion skill or tool says so. "status": which app this computer uses. "prepare": write the app\'s files and the person\'s companions into the folder `dir`, to publish. "link": remember the app at `url`. "pull": take documents saved from the app at `paths` onto this computer. "workspace": set the folder `dir` as the workspace of the companion in `ids` on this computer, or forget it when `dir` is empty; it needs no app. "corner": put the avatar back in its corner, after clicks on the window moved it.',
       inputSchema: {
         type: 'object',
         properties: {
-          action: { type: 'string', enum: ['status', 'prepare', 'link', 'pull', 'workspace'] },
+          action: { type: 'string', enum: ['status', 'prepare', 'link', 'pull', 'workspace', 'corner'] },
           dir: { type: 'string', description: 'prepare: absolute path of an empty folder. workspace: absolute path of an existing folder.' },
           url: { type: 'string', description: 'link: the artifact\'s claude.ai link.' },
           paths: { type: 'array', items: { type: 'string' }, description: 'pull: absolute paths of the saved files, or of their folder.' },
@@ -331,6 +335,18 @@ export const register: Register = (on, options) => {
     const joined = await next(e)
     await seatAgain($, options)
     return joined
+  }).catch(($, e, next) => next(e))
+
+  // A click on the bare window: the avatar goes there, and stays there from then on.
+  on('ui.pointer', async ($, e, next) => {
+    if (e.surface === 'desktop' && (await read($, active))) {
+      const there = spotAt(e.x, e.y)
+      const now = await $.clock.now()
+      await update($, spot, () => there)
+      await update($, walk, () => land(now))
+      await $.fs.write(`${await home($, options)}/spot.json`, `${JSON.stringify(there)}\n`)
+    }
+    return next(e)
   }).catch(($, e, next) => next(e))
 
   // The switch. The built-in security plugin passes a mod's skill.prompt and
@@ -371,6 +387,12 @@ export const register: Register = (on, options) => {
       if (!isAppUrl(url)) return { deny: `"${url}" is not the link of an artifact on claude.ai.` }
       await $.fs.write(`${own}/app.json`, `${JSON.stringify({ url, synced: app?.url === url ? app.synced : {} }, null, 2)}\n`)
       return say(`This computer now uses the companions app ${url}.`)
+    }
+    if (action === 'corner') {
+      await update($, spot, () => null)
+      await update($, walk, () => REST)
+      await $.fs.write(`${own}/spot.json`, 'null\n')
+      return say('The avatar is back in its corner.')
     }
     if (action === 'workspace') {
       const [id = ''] = ids
@@ -446,7 +468,7 @@ export const register: Register = (on, options) => {
     if (!a || !('Svg' in els)) return next(e)
     const now = await $.clock.now()
     const { pose, line } = currentPose(await read($, mood), a.svgs, now)
-    return <els.Svg source={backdropScene(a.svgs[pose]!, line, await read($, walk), now)} alt={`${a.name}: ${pose}`} />
+    return <els.Svg source={backdropScene(a.svgs[pose]!, line, await read($, walk), now, e.surface === 'desktop' ? await read($, spot) : null)} alt={`${a.name}: ${pose}`} />
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {

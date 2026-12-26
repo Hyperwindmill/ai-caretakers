@@ -52,6 +52,10 @@ A companion can also have a **workspace**, a folder of its own with files its
 personality tells it to read. Ask Claude to set one; you name the folder once on
 each computer.
 
+In the desktop app, click an empty spot of the window beside the chat and the
+avatar moves there and stays, for example clear of an open sidebar. Ask Claude to
+put it back in its corner.
+
 ## Options
 
 Run `/plugin configure companion@ai-caretakers` in Claude Code.
