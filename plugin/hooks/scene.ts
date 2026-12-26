@@ -1,3 +1,6 @@
+import type { Walk } from '../types'
+import { REST, place, stops } from './wander'
+
 // The window backdrop as one SVG: the pose in the bottom right corner, beside
 // the conversation and above the message box, with the line in a bubble over it.
 // The scene is pinned to that corner and scales with the window.
@@ -8,6 +11,7 @@ const X = W - SIZE - 40
 const Y = H - SIZE - 170 // clear of the message box
 const WRAP = 26 // characters on a bubble's row
 const ROW = 26
+const HOP_MS = 480
 
 function escape(text: string): string {
   return text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -38,10 +42,31 @@ function bubble(line: string): string {
     + rows.map((r, i) => `<text x="${x + w / 2}" y="${y + 30 + i * ROW}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" fill="#2a241d">${escape(r)}</text>`).join('')
 }
 
+// The walk as CSS, already under way by the time that has passed: whatever makes
+// the scene redraw, the avatar goes on from where it was. Its resting place is
+// in the markup too, for people whose app takes the animation out.
+function motion(walk: Walk, now: number): { style: string; rest: string } {
+  const [right, down, lean] = place(walk, Infinity)
+  const rest = `translate(${X + SIZE / 2 + right} ${Y + SIZE + down}) rotate(${lean})`
+  const past = Math.max(0, Math.round(now - walk.start))
+  if (past >= walk.ms) return { style: '', rest }
+  const frames = stops(walk).map(({ at, point: [r, d, l] }) =>
+    `${+(at * 100).toFixed(2)}%{transform:translate(${Math.round(X + SIZE / 2 + r)}px,${Math.round(Y + SIZE + d)}px) rotate(${Math.round(l)}deg)}`).join('')
+  const hops = Math.max(1, Math.round(walk.ms / HOP_MS))
+  return {
+    style: `<style>@keyframes companion-walk{${frames}}@keyframes companion-hop{50%{transform:translate(0,-16px)}}`
+      + `.companion-walk{animation:companion-walk ${walk.ms}ms linear -${past}ms both}`
+      + `.companion-hop{animation:companion-hop ${walk.ms / hops}ms ease-in-out -${past}ms ${hops}}</style>`,
+    rest,
+  }
+}
+
 // `pose` is a pack's SVG, drawn in a 200 by 200 box; what stands before its
 // root element (an XML declaration) may not be nested.
-export function backdropScene(pose: string, line: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax meet">`
-    + `<svg x="${X}" y="${Y}" width="${SIZE}" height="${SIZE}" viewBox="0 0 200 200">${pose.slice(pose.indexOf('<svg'))}</svg>`
-    + `${bubble(line)}</svg>`
+export function backdropScene(pose: string, line: string, walk: Walk = REST, now = 0): string {
+  const { style, rest } = motion(walk, now)
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax meet">${style}`
+    + `<g class="companion-walk" transform="${rest}"><g class="companion-hop">`
+    + `<svg x="${-SIZE / 2}" y="${-SIZE}" width="${SIZE}" height="${SIZE}" viewBox="0 0 200 200">${pose.slice(pose.indexOf('<svg'))}</svg>`
+    + `</g></g>${bubble(line)}</svg>`
 }

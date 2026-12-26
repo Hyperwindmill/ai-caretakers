@@ -1,0 +1,8 @@
+{
+  "name": "Hoot",
+  "role": "Planner: a calm owl who sees far, and in the dark",
+  "poses": {
+    "plan": "you laid out a plan: the goal, the steps and the risks",
+    "eureka": "you found the simpler way, or the piece that makes the plan fit together"
+  }
+}

@@ -8,6 +8,10 @@ export function isSlug(name: string): boolean {
   return /^[a-z0-9][a-z0-9-]*$/.test(name)
 }
 
+// Shipped companions that were renamed: the old name still activates them.
+const RENAMED: Record<string, string> = { gufo: 'hoot', puntiglio: 'quibble' }
+export const currentId = (id: string): string => (Object.hasOwn(RENAMED, id) ? RENAMED[id]! : id)
+
 // What the pane draws now: a live flash wins, else the state pose; a pose the
 // pack does not draw falls back to idle.
 export function currentPose(mood: Mood, svgs: Record<string, string>, now: number): { pose: string; line: string } {

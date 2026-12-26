@@ -4,7 +4,7 @@ import { backdropScene, wrap } from './scene'
 
 const pose = (name: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><title>${name}</title><circle cx="100" cy="100" r="50"/></svg>`
 const FILES: Record<string, string> = {
-  'companion.json': '{"name":"Gufo","role":"owl","poses":{"eureka":"an idea"}}',
+  'companion.json': '{"name":"Hoot","role":"owl","poses":{"eureka":"an idea"}}',
   'persona.md': 'Be brief.',
   'poses/idle.svg': pose('idle'),
   'poses/working.svg': pose('working'),
@@ -15,9 +15,9 @@ const BACKDROP = { plugin: 'companion', component: 'Backdrop', requestId: 'backd
 
 // The engine beneath the mod: files, a theme some app draws (or none), a pane.
 function engine($: any, on: any, isDrawn: boolean, files: Record<string, string> = {}) {
-  const calls: string[] = []
-  const file = (path: string) => files[path] ?? (path.startsWith('/home/me/') ? undefined : FILES[path.split('/companions/gufo/')[1] ?? ''])
-  mock.clock(on)
+  const calls: string[] & { clock?: any } = []
+  const file = (path: string) => files[path] ?? (path.startsWith('/home/me/') ? undefined : FILES[path.split('/companions/hoot/')[1] ?? ''])
+  calls.clock = mock.clock(on)
   mock.env(on, { HOME: '/home/me' })
   on('fs.exists', (_: any, e: any) => ({ value: file(e.path) !== undefined }))
   on('fs.read', (_: any, e: any) => ({ value: file(e.path) }))
@@ -35,7 +35,7 @@ const activate = ($: any, name: string) => $.tool.call({ tool: 'mcp__companion__
 test('the backdrop follows the session, shows a pose with its line, and goes when turned off', async ($, on) => {
   const calls = engine($, on, true)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await activate($, 'gufo')
+  await activate($, 'hoot')
   expect(calls).toEqual(['theme.set'])
 
   const ui = await $.ui.mount({ ...BACKDROP, surface: 'desktop' })
@@ -53,9 +53,26 @@ test('the backdrop follows the session, shows a pose with its line, and goes whe
   expect(calls).toEqual(['theme.set', 'ui.close', 'theme.clear'])
 })
 
+test('left idle the avatar wanders off, and work calls it home', async ($, on) => {
+  const { clock } = engine($, on, true)
+  await activate($, 'hoot')
+  const ui = await $.ui.mount({ ...BACKDROP, surface: 'desktop' })
+  const scene = async () => String(((await ui.find({ type: 'Svg' })) as any)?.props.source)
+  await clock.advance(20000)
+  expect((await scene()).includes('companion-walk{')).toBe(false)
+  await clock.advance(41000)
+  expect((await scene()).includes('@keyframes companion-walk{')).toBe(true)
+  await ($ as any).session.state({ status: 'busy' })
+  const home = await scene()
+  expect(home.includes('transform="translate(1445 830) rotate(0)"')).toBe(true)
+  await clock.advance(120000)
+  expect(await scene()).toBe(home) // it stays there while the session works
+  await ui.unmount()
+})
+
 test('where no app draws a backdrop the pane opens', async ($, on) => {
   const calls = engine($, on, false)
-  await activate($, 'gufo')
+  await activate($, 'hoot')
   expect(calls).toEqual(['theme.set', 'ui.open'])
 })
 
@@ -66,13 +83,24 @@ test('turning off with no companion leaves the theme alone', async ($, on) => {
 })
 
 test('a companion of the person takes the place of the shipped one', async ($, on) => {
-  const own = '/home/me/.claude/companions/gufo'
+  const own = '/home/me/.claude/companions/hoot'
   engine($, on, true, {
     [`${own}/companion.json`]: '{"name":"Mio","role":"mine"}',
     [`${own}/persona.md`]: 'Be mine.',
     [`${own}/poses/idle.svg`]: pose('idle'),
   })
-  expect(JSON.stringify(await activate($, 'gufo')).includes('Be mine.')).toBe(true)
+  expect(JSON.stringify(await activate($, 'hoot')).includes('Be mine.')).toBe(true)
+})
+
+test('an old name brings the renamed companion, unless the person has one by that name', async ($, on) => {
+  const own = '/home/me/.claude/companions/puntiglio'
+  engine($, on, true, {
+    [`${own}/companion.json`]: '{"name":"Mio","role":"mine"}',
+    [`${own}/persona.md`]: 'Be mine.',
+    [`${own}/poses/idle.svg`]: pose('idle'),
+  })
+  expect(JSON.stringify(await activate($, 'gufo')).includes('# Companion: Hoot')).toBe(true)
+  expect(JSON.stringify(await activate($, 'puntiglio')).includes('# Companion: Mio')).toBe(true)
 })
 
 test('the persona is sent again when the conversation has lost it, and only then', async ($, on) => {
@@ -86,7 +114,7 @@ test('the persona is sent again when the conversation has lost it, and only then
   const turn = () => ($ as any).prompt.submit({ text: 'hi', origin: { kind: 'human' } })
   await turn()
   expect(sent()).toBe(0) // no companion
-  const answer = await activate($, 'gufo')
+  const answer = await activate($, 'hoot')
   held = [{ role: 'user', content: [{ type: 'tool_result', tool_use_id: 'x', content: answer.result }] }]
   await turn()
   expect(sent()).toBe(0) // still there

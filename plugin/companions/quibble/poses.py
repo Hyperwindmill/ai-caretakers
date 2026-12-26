@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Puntiglio: draws every pose from one base hedgehog, checks the pack, writes preview.html.
+"""Quibble: draws every pose from one base hedgehog, checks the pack, writes preview.html.
 
-Run: python3 plugin/companions/puntiglio/poses.py
+Run: python3 plugin/companions/quibble/poses.py
 """
 import base64
 import json
@@ -79,7 +79,7 @@ BASE_CSS = ".b{transform-origin:100px 178px}.spikes{transform-origin:100px 112px
 
 def hedgehog(title, *, css="", eyes=EYES, brows=BROWS, mouth=MOUTH, arms=ARMS, mono=MONOCLE, back="", front=""):
     """The one character. A pose fills the slots; it never redraws the rest."""
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img"><title>Puntiglio, {title}</title><style>{BASE_CSS}{css}</style>
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img"><title>Quibble, {title}</title><style>{BASE_CSS}{css}</style>
 <ellipse class="shadow" cx="100" cy="179" rx="46" ry="5" fill="{INK}" opacity=".15"/>{back}<g class="b">
 <g class="spikes"><polygon points="{TIPS}" fill="{SKIN}"/><polygon points="{SPIKES}" fill="{SPINE}"/></g>
 <ellipse class="body" cx="100" cy="118" rx="58" ry="58" fill="{SPINE}"/>
@@ -104,7 +104,7 @@ GLINT = ".glint{animation:gl 3.5s infinite}@keyframes gl{0%,70%,100%{opacity:.35
 def pose_idle():
     css = (".b{animation:br 3.2s ease-in-out infinite}@keyframes br{50%{transform:scale(1.015,1.03)}}"
            + BLINK + GLINT)
-    return hedgehog("in attesa di qualcosa da giudicare", css=css)
+    return hedgehog("waiting for something to judge", css=css)
 
 
 def pose_working():
@@ -127,7 +127,7 @@ def pose_working():
            "@keyframes t1{0%,10%{opacity:0}14%,96%{opacity:1}100%{opacity:0}}"
            "@keyframes t2{0%,43%{opacity:0}47%,96%{opacity:1}100%{opacity:0}}"
            "@keyframes t3{0%,76%{opacity:0}80%,96%{opacity:1}100%{opacity:0}}")
-    return hedgehog("al lavoro sul codice", css=css,
+    return hedgehog("going through the code", css=css,
                     eyes=dot(82, 111, 6.5) + dot(118, 111, 7.5),
                     brows=line("M73,97 q9,-3 18,1") + line("M109,93 q9,-3 18,1"),
                     mouth=line("M95,136 q5,-2 10,0", 3), arms=arms)
@@ -140,7 +140,7 @@ def pose_waiting():
            + ".fr{transform-origin:106px 174px;animation:tap .45s ease-in-out infinite alternate}@keyframes tap{to{transform:rotate(-14deg)}}"
            ".q{animation:qb 1.2s ease-in-out infinite alternate}@keyframes qb{to{transform:translateY(-6px)}}"
            ".brows path:first-child{animation:br 2.4s ease-in-out infinite}@keyframes br{0%,60%,100%{transform:none}70%,85%{transform:translateY(-3px)}}")
-    return hedgehog("aspetta una tua risposta", css=css,
+    return hedgehog("waiting for your answer", css=css,
                     brows=line("M71,89 q10,-10 21,-3") + line("M109,89 q9,-2 18,3"),
                     mouth=line("M94,136 q6,-3 12,0", 3), front=q)
 
@@ -155,12 +155,12 @@ def pose_error():
            ".sp{transform-box:fill-box;transform-origin:center;animation:spin 1.2s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}"
            ".swing{transform-origin:113px 150px;animation:sw 1s ease-in-out infinite alternate}@keyframes sw{from{transform:rotate(22deg)}to{transform:rotate(-22deg)}}")
     eyes = "".join(f'<g class="sp">{line(spiral(x, 106), 3)}</g>' for x in (82, 118))
-    return hedgehog("un attrezzo ha fallito", css=css, eyes=eyes,
+    return hedgehog("a tool failed", css=css, eyes=eyes,
                     brows=line("M72,95 l18,-6") + line("M110,89 l18,6"),
                     mouth=line("M88,137 q6,-5 12,0 q6,5 12,0", 3), mono=mono, front=stars)
 
 
-def pose_scandalo():
+def pose_outrage():
     def wide(x):
         return f'<circle cx="{x}" cy="106" r="10" fill="{WHITE}" stroke="{INK}" stroke-width="3"/><circle cx="{x}" cy="106" r="3.8" fill="{INK}"/>'
     bang = (f'font-family="Georgia,serif" font-size="44" font-weight="900" fill="{CORAL}" stroke="{INK}" '
@@ -172,13 +172,13 @@ def pose_scandalo():
            ".pop{transform-origin:113px 149px;animation:pop .5s ease-out infinite alternate}@keyframes pop{to{transform:rotate(5deg)}}"
            ".x{transform-box:fill-box;transform-origin:center bottom;animation:x .5s ease-out infinite alternate}"
            ".x2{animation-delay:-.25s}@keyframes x{from{transform:scale(.8) rotate(-6deg)}to{transform:scale(1.1) rotate(6deg)}}")
-    return hedgehog("ha trovato un difetto", css=css, eyes=wide(82) + wide(118),
+    return hedgehog("found a flaw", css=css, eyes=wide(82) + wide(118),
                     brows=line("M69,88 q11,-9 23,-4") + line("M108,84 q12,-5 23,4"),
                     mouth=f'<ellipse cx="100" cy="140" rx="6" ry="8" fill="{INK}"/><ellipse cx="100" cy="144" rx="3.5" ry="2.5" fill="{CORAL}"/>',
                     arms=paw(60, 124, -30) + paw(140, 126, 30), mono=mono, front=front)
 
 
-def pose_bollino():
+def pose_approved():
     seal = (f'<g class="seal"><g transform="translate(152 122)">'
             f'<polygon points="-8,14 -14,38 -6,33 0,40 2,14" fill="{CORAL}"/><polygon points="8,14 14,38 6,33 0,40 -2,14" fill="{CORAL}"/>'
             f'<polygon points="{star(0, 0, 14, 0, 360, (20, 20), (17, 17))}" fill="{GOLD}" stroke="{INK}" stroke-width="2"/>'
@@ -194,14 +194,14 @@ def pose_bollino():
            "@keyframes st{0%,60%,100%{transform:none}70%{transform:scale(1.12) rotate(-8deg)}80%{transform:scale(.97)}}"
            ".sk{animation:tw 1.6s ease-in-out infinite}.sk2{animation-delay:-.8s}"
            "@keyframes tw{0%,100%{transform:scale(.4);opacity:.3}50%{transform:scale(1);opacity:1}}")
-    return hedgehog("approva: niente da correggere", css=css,
+    return hedgehog("approved: nothing to fix", css=css,
                     eyes=line("M76,108 q6,-7 12,0", 3.5) + line("M112,108 q6,-7 12,0", 3.5),
                     brows=line("M73,93 q9,-5 18,-1") + line("M109,90 q9,-4 18,0"),
                     mouth=line("M91,133 q9,8 18,0", 3.5), arms=paw(70, 150, 20) + seal, front=front)
 
 
 DRAW = {"idle": pose_idle, "working": pose_working, "waiting": pose_waiting, "error": pose_error,
-        "scandalo": pose_scandalo, "bollino": pose_bollino}
+        "outrage": pose_outrage, "approved": pose_approved}
 
 
 # ---- check + preview ------------------------------------------------------------
@@ -248,7 +248,7 @@ def preview(names):
             f'{base64.b64encode((POSES / f"{n}.svg").read_bytes()).decode()}"><figcaption>{n}</figcaption></figure>'
             for n in names)
     (PACK / "preview.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>Puntiglio</title><style>body{margin:0;font:14px system-ui}'
+        '<!doctype html><meta charset="utf-8"><title>Quibble</title><style>body{margin:0;font:14px system-ui}'
         "section{display:flex;flex-wrap:wrap;gap:8px;padding:8px;background:#f6f4ef}figure{margin:0;width:200px;text-align:center}"
         ".d{background:#1e1e1e;color:#ddd}</style>\n"
         f"<section>{figs()}</section>\n<section class=\"d\">{figs()}</section>\n", encoding="utf-8")

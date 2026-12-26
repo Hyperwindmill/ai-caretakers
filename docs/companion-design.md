@@ -176,3 +176,36 @@ and poses as the pane; the random wander with peeking; then the options.
   only the summary; the persona is back with the next tool call or prompt.
 - Seen running in headless sessions, from both a manual and an automatic
   compaction. The mock tests cannot show a bypass: check such hooks live.
+
+## A life of its own (built 2026-12-26, not yet seen in the desktop app)
+
+- `hooks/wander.ts` holds the outings as paths of points from the avatar's
+  corner, with their pace; `hooks/scene.ts` turns the walk under way into CSS.
+  Neither knows of the mod. To retouch an outing, change its points.
+- Three outings, picked at random every 25 to 60 seconds: it leans in from the
+  right edge beside the chat, peeks up from the bottom edge, or strolls behind
+  the last lines and back. The first two keep to the margin; the stroll never
+  stops behind the text.
+- It wanders only while the session is idle. When work starts, the session
+  waits on the person, or there is a line to show, it goes straight home.
+- One redraw a move. A redraw in the middle of one starts the animation as far
+  along as the time that has passed, so nothing jumps; measured in Chromium,
+  the hand-over between moves is within a tenth of a unit.
+- The resting place is in the markup, for apps that take the animation out.
+- The `wander` option turns it off.
+
+## The starting set (2026-12-26)
+
+The animal's natural quality suggests the job, and everything the plugin ships
+is in English; a companion still talks to people in their language.
+
+| Companion | Animal | Job | Expressive poses |
+| --- | --- | --- | --- |
+| `hoot` (was `gufo`) | owl | planner | `plan`, `eureka` |
+| `chip` | beaver | builder | `built`, `timber` |
+| `scout` | hound | debugger | `trail`, `gotcha` |
+| `quibble` (was `puntiglio`) | hedgehog | reviewer | `outrage`, `approved` |
+
+The old names still activate the renamed two. A session where one was already
+active keeps it: the session's state holds the whole pack. A cat that tests
+and an elephant that writes the docs wait for later.

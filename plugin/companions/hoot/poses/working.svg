@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img"><title>Gufo, al lavoro</title><style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img"><title>Hoot, at work</title><style>
 .b{animation:bob .5s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(1.6px)}}
 .pupil{animation:scan 1.3s ease-in-out infinite alternate}
 @keyframes scan{from{transform:translate(-5px,6px)}to{transform:translate(5px,6px)}}

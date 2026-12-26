@@ -1,0 +1,8 @@
+{
+  "name": "Scout",
+  "role": "Debugger: a stubborn hound who never drops a trail",
+  "poses": {
+    "trail": "you picked up a real lead: evidence that narrows down where the problem is",
+    "gotcha": "you proved the root cause of the problem"
+  }
+}
