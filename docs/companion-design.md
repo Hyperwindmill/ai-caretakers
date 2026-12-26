@@ -72,15 +72,22 @@ A missing one falls back to `idle`. Any other pose is expressive and free.
 **Skill `companion`** — the switch. Takes the companion's name; its text only
 says the companion is now active.
 
-**Skill `companion-create`** — builds a pack in a chat session: asks role and
-character, writes `companion.md`, draws a base character first and derives
-every pose from it so the animal stays the same, then shows a preview page.
+**Skill `companion-create`** — builds a pack in a chat session: asks role,
+knowledge, voice and character, one question at a time; writes
+`companion.json` and `persona.md`; then writes `<pack>/poses.py`, a generator
+that holds one base character and derives every pose from it, so the animal
+stays the same. The same script checks the pack and writes `preview.html`
+(all poses on light and dark, not committed). The mod is not involved.
 
 ## Seen running (slice 1, 2026-12-26)
 
 In a Claude desktop session: activation, the animated avatar in the pane, the
-persona, the `pose` tool. Not drawn yet: `waiting` and `error`, which fall
-back to `idle`. Open: re-sending the persona after a compaction.
+persona, the `pose` tool. Open: re-sending the persona after a compaction.
+
+Slice 2: the owl now draws `waiting` and `error`. A separate session that knew
+only the `companion-create` skill and the owner's answers made the second
+companion, `puntiglio` (six poses, one generator); its preview shows the same
+character in every pose, and it was activated in a live session.
 
 ## Slices
 

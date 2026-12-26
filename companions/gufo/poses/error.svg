@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img"><title>Gufo, qualcosa è andato storto</title><style>
+.t{transform-origin:100px 178px;animation:wob .9s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.spin{animation:sp 1.1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.wl{transform-origin:58px 104px;transform:rotate(34deg)}.wr{transform-origin:142px 104px;transform:rotate(-34deg)}
+.drop{animation:dr 1.4s ease-in infinite}@keyframes dr{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(26px)}}
+.fe{animation:fa 2.4s ease-in-out infinite}.fe1{animation-delay:1.2s}
+@keyframes fa{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}50%{transform:translate(10px,35px)}100%{opacity:0;transform:translate(-4px,80px)}}</style><ellipse cx="100" cy="179" rx="42" ry="6" fill="#000" opacity=".14"/><g class="t">
+  <ellipse cx="84" cy="173" rx="10" ry="5" fill="#f2a03d"/><ellipse cx="116" cy="173" rx="10" ry="5" fill="#f2a03d"/>
+  <path d="M56,74 L61,40 L86,60 Z" fill="#6f5bd6"/><path d="M144,74 L139,40 L114,60 Z" fill="#6f5bd6"/>
+  <g class="wl"><ellipse cx="50" cy="126" rx="13" ry="28" fill="#5646b8"/></g><g class="wr"><ellipse cx="150" cy="126" rx="13" ry="28" fill="#5646b8"/></g>
+  <ellipse cx="100" cy="112" rx="52" ry="60" fill="#6f5bd6"/>
+  <ellipse cx="100" cy="130" rx="33" ry="37" fill="#f4eddc"/>
+  <g fill="none" stroke="#d8ccb1" stroke-width="2.2" stroke-linecap="round">
+    <path d="M86,128 q5,6 10,0"/><path d="M104,128 q5,6 10,0"/><path d="M95,142 q5,6 10,0"/></g>
+  <circle cx="60" cy="110" r="6.5" fill="#ff9aa8" opacity=".55"/><circle cx="140" cy="110" r="6.5" fill="#ff9aa8" opacity=".55"/>
+  <g transform="translate(78 92)"><circle r="22" fill="#fff"/><path class="spin" d="M0,0 a3,3 0 0 1 6,0 a6,6 0 0 1 -12,0 a9,9 0 0 1 18,0 a12,12 0 0 1 -24,0" fill="none" stroke="#2b2440" stroke-width="3" stroke-linecap="round"/></g><g transform="translate(122 92)"><circle r="22" fill="#fff"/><path class="spin" d="M0,0 a3,3 0 0 1 6,0 a6,6 0 0 1 -12,0 a9,9 0 0 1 18,0 a12,12 0 0 1 -24,0" fill="none" stroke="#2b2440" stroke-width="3" stroke-linecap="round"/></g><path d="M91,106 L100,100 L109,106 Z" fill="#f2a03d"/><ellipse cx="100" cy="115" rx="6" ry="7" fill="#c9463d"/></g><path class="drop" d="M160,58 q9,13 0,17 q-9,-4 0,-17Z" fill="#7cc8ff"/><path class="fe" d="M22,66 q14,2 16,16 q-14,-2 -16,-16Z" fill="#5646b8"/><path class="fe fe1" d="M176,96 q-14,2 -16,16 q14,-2 16,-16Z" fill="#6f5bd6"/></svg>
