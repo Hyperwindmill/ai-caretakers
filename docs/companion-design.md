@@ -159,6 +159,12 @@ and poses as the pane; the random wander with peeking; then the options.
 - The engine refuses a scene that embeds anything, so a pose must be plain
   vector. All eleven poses of the two packs pass its check.
 - On a phone the scene is small and the message box covers most of it.
+- A session closed and opened again has its companion back. The state ends with
+  the process, so the companion's id is kept with the conversation
+  (`lasts: 'transcript'`) and the rest is read from its folder as it is then.
+  At that point no app is attached yet: the theme is set, and the pane, the way
+  out where no backdrop is drawn, waits for `session.attach` or, in a terminal,
+  which raises none, for the next prompt.
 - No veil from the app (`glass` at opacity 0). First use in the desktop app
   showed faint vertical stripes beside the text: the app fades its veil out
   there, and a veil of the window's own color, masked, is off by one level in
