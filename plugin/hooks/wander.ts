@@ -1,4 +1,4 @@
-import type { Point, Walk } from '../types'
+import type { Point, Spot, Walk } from '../types'
 
 // The avatar's outings from its corner, in the scene's units: how far right and
 // down of home, and how much it leans. Right of 270 and below 400 it is out of
@@ -10,6 +10,13 @@ const OUTINGS: Point[][] = [
   [HOME, [280, 0, 0], [280, -330, 0], [130, -330, -14]], // leans in from the right edge, beside the chat
   [HOME, [280, 0, 0], [280, 420, 0], [0, 420, 0], [0, 235, 0]], // peeks up from the bottom edge
   [HOME, [-BEHIND, 0, 0], [-420, 0, 0], [-BEHIND, 0, 0], HOME], // a stroll behind the last lines, and back
+]
+// Where the person put it no edge is near: a few steps up and down on the spot,
+// and the stroll. The text is on its left; `setOut` turns it round for a spot in
+// the left half of the window.
+const FROM_SPOT: Point[][] = [
+  [HOME, [40, 0, 0], [-40, 0, 0], HOME],
+  OUTINGS[2]!,
 ]
 const PACE = 120 // units a second
 const HURRY = 450
@@ -43,8 +50,8 @@ export function place(walk: Walk, now: number): Point {
 }
 
 // How strongly the avatar is drawn: faint behind the text, so that it reads.
-export function strength([right]: Point): number {
-  return 1 - (1 - FAINT) * Math.min(1, Math.max(0, -right / BEHIND))
+export function strength([right]: Point, spot: Spot | null = null): number {
+  return 1 - (1 - FAINT) * Math.min(1, Math.max(0, (-right * sideOf(spot)) / BEHIND))
 }
 
 export function isHome(walk: Walk, now: number): boolean {
@@ -52,8 +59,29 @@ export function isHome(walk: Walk, now: number): boolean {
 }
 
 // `dice` runs from 0 up to 1.
-export function setOut(dice: number, now: number): Walk {
-  return along(OUTINGS[Math.floor(dice * OUTINGS.length)]!, now, PACE)
+export function setOut(dice: number, now: number, spot: Spot | null = null): Walk {
+  const all = spot ? FROM_SPOT : OUTINGS
+  const path = all[Math.floor(dice * all.length)]!
+  return along(path.map(([right, down, lean]): Point => [right && right * sideOf(spot), down, lean && lean * sideOf(spot)]), now, PACE)
+}
+
+// 1 with the text on the avatar's left, as in its corner; -1 with it on the right.
+const sideOf = (spot: Spot | null) => (spot && spot.x < 0.5 ? -1 : 1)
+
+// Where a click puts it, whole in the window.
+export function spotAt(x: number, y: number): Spot {
+  const within = (n: number, edge: number) => Math.min(1 - edge, Math.max(edge, n))
+  return { x: within(x, 0.075), y: within(y, 0.12) }
+}
+
+export function toSpot(kept: unknown): Spot | null {
+  const { x, y } = (kept ?? {}) as Partial<Spot>
+  return Number.isFinite(x) && Number.isFinite(y) ? spotAt(x!, y!) : null
+}
+
+// It lands on a new spot from just above.
+export function land(now: number): Walk {
+  return along([[0, -90, 0], HOME], now, HURRY)
 }
 
 // Home the way it came.

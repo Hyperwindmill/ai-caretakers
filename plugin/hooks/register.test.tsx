@@ -158,3 +158,20 @@ test('in a terminal the pane opens once it is there', async ($, on) => {
   await ($ as any).session.attach({ surface: 'terminal', clientId: 'a' })
   expect(calls).toEqual(['theme.set', 'theme.set', 'ui.open'])
 })
+
+// The kit cannot raise ui.pointer: the click itself was seen in a live session.
+test('the avatar is where it was put, on this computer, until it is sent back to its corner', async ($, on) => {
+  const SPOT = '/home/me/.claude/companions/spot.json'
+  const files: Record<string, string> = { [SPOT]: '{"x":0.5,"y":0.25}' }
+  engine($, on, true, files)
+  on('fs.write', (_: any, e: any) => ((files[e.path] = String(e.content ?? e.data ?? e.text)), { value: undefined }))
+  await activate($, 'hoot')
+  const ui = await $.ui.mount({ ...BACKDROP, surface: 'desktop' })
+  const scene = async () => String(((await ui.find({ type: 'Svg' })) as any)?.props.source)
+  expect((await scene()).includes('x="-50%" y="-75%"')).toBe(true)
+  await $.tool.call({ tool: 'mcp__companion__app', action: 'corner' } as any)
+  expect((await scene()).includes('viewBox="0 0 1600 1000"')).toBe(true)
+  await activate($, 'hoot')
+  expect((await scene()).includes('viewBox="0 0 1600 1000"')).toBe(true)
+  await ui.unmount()
+})
