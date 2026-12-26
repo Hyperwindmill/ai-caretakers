@@ -41,8 +41,10 @@ its own.
 
 ## Parts
 
-**Companion pack** — `companions/<id>/` in this repo (the plugin's `packs`
-option points elsewhere)
+**Companion pack** — a folder. The ones shipped with the plugin are in
+`plugin/companions/<id>/`; a person's own are in `~/.claude/companions/<id>/`
+(the plugin's `packs` option points elsewhere) and win over a shipped one of
+the same name.
 
 ```
 companion.json   name, role, poses: expressive pose -> when to use it
@@ -59,7 +61,8 @@ A missing one falls back to `idle`. Any other pose is expressive and free.
   tool with the name; the tool loads the pack, stores the active companion in
   session state and opens the pane.
 - Persona: the tool's result carries the pack's persona and the list of
-  expressive poses. It lives in the conversation, so a compaction can thin it.
+  expressive poses. It lives in the conversation, so the mod sends it again
+  when a compaction drops it.
 - Avatar: a pane beside the chat drawing the current pose with the `Svg`
   element.
 - State poses, set by the mod alone from session events: tool running ->
@@ -82,7 +85,7 @@ stays the same. The same script checks the pack and writes `preview.html`
 ## Seen running (slice 1, 2026-12-26)
 
 In a Claude desktop session: activation, the animated avatar in the pane, the
-persona, the `pose` tool. Open: re-sending the persona after a compaction.
+persona, the `pose` tool.
 
 Slice 2: the owl now draws `waiting` and `error`. A separate session that knew
 only the `companion-create` skill and the owner's answers made the second
@@ -157,3 +160,19 @@ and poses as the pane; the random wander with peeking; then the options.
   vector. All eleven poses of the two packs pass its check.
 - On a phone the scene is small and the message box covers most of it.
 
+
+## Solid base (built 2026-12-26)
+
+- An installed plugin is only its own folder, copied, and an update replaces
+  the copy. So the shipped companions moved into `plugin/`, and a person's own
+  live outside it, where an update cannot reach them.
+- After a compaction the persona is sent again, whole and once. The built-in
+  security plugin passes a user's mod by on `session.compact` and
+  `classic.SessionStart` (the debug log says "bypassed"), so the mod looks for
+  the persona in what the model is about to read (`$.session.messages({ as:
+  'api' })`), before each prompt and at each main-loop tool call. A row
+  appended at `turn.start` goes out a turn late, hence `prompt.submit`.
+- Limit: when a compaction falls inside a turn, the first response after it has
+  only the summary; the persona is back with the next tool call or prompt.
+- Seen running in headless sessions, from both a manual and an automatic
+  compaction. The mock tests cannot show a bypass: check such hooks live.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Puntiglio: draws every pose from one base hedgehog, checks the pack, writes preview.html.
 
-Run: python3 companions/puntiglio/poses.py
+Run: python3 plugin/companions/puntiglio/poses.py
 """
 import base64
 import json

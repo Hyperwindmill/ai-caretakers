@@ -17,8 +17,8 @@
     },
     "packs": {
       "type": "string",
-      "title": "Companions folder",
-      "description": "Absolute path of the folder holding one folder per companion. Empty: the companions folder beside the plugin.",
+      "title": "Your companions folder",
+      "description": "Absolute path of the folder holding one folder per companion of yours. Empty: .claude/companions in your home folder. The companions shipped with the plugin are always there; one of yours with the same name takes its place.",
       "required": false
     }
   }

@@ -14,10 +14,11 @@ const FILES: Record<string, string> = {
 const BACKDROP = { plugin: 'companion', component: 'Backdrop', requestId: 'backdrop', props: { scene: 'companion', plugin: 'companion', glass: false } } as const
 
 // The engine beneath the mod: files, a theme some app draws (or none), a pane.
-function engine($: any, on: any, isDrawn: boolean) {
+function engine($: any, on: any, isDrawn: boolean, files: Record<string, string> = {}) {
   const calls: string[] = []
-  const file = (path: string) => FILES[path.split('/gufo/')[1] ?? '']
+  const file = (path: string) => files[path] ?? (path.startsWith('/home/me/') ? undefined : FILES[path.split('/companions/gufo/')[1] ?? ''])
   mock.clock(on)
+  mock.env(on, { HOME: '/home/me' })
   on('fs.exists', (_: any, e: any) => ({ value: file(e.path) !== undefined }))
   on('fs.read', (_: any, e: any) => ({ value: file(e.path) }))
   on('tool.register', (_: any, e: any) => ({ value: { tool: e.name } }))
@@ -62,6 +63,41 @@ test('turning off with no companion leaves the theme alone', async ($, on) => {
   const calls = engine($, on, true)
   await activate($, 'off')
   expect(calls).toEqual(['ui.close'])
+})
+
+test('a companion of the person takes the place of the shipped one', async ($, on) => {
+  const own = '/home/me/.claude/companions/gufo'
+  engine($, on, true, {
+    [`${own}/companion.json`]: '{"name":"Mio","role":"mine"}',
+    [`${own}/persona.md`]: 'Be mine.',
+    [`${own}/poses/idle.svg`]: pose('idle'),
+  })
+  expect(JSON.stringify(await activate($, 'gufo')).includes('Be mine.')).toBe(true)
+})
+
+test('the persona is sent again when the conversation has lost it, and only then', async ($, on) => {
+  engine($, on, true)
+  const session = mock.session(on)
+  let held: unknown[] = []
+  on('session.messages', () => ({ value: held }) as any)
+  const sent = () => JSON.stringify(session.appended()).split('Be brief.').length - 1
+  on('prompt.submit', (_: any, e: any) => ({ text: e.text }))
+  on('tool.call', { tool: 'Read' }, () => ({ result: 'ok' }))
+  const turn = () => ($ as any).prompt.submit({ text: 'hi', origin: { kind: 'human' } })
+  await turn()
+  expect(sent()).toBe(0) // no companion
+  const answer = await activate($, 'gufo')
+  held = [{ role: 'user', content: [{ type: 'tool_result', tool_use_id: 'x', content: answer.result }] }]
+  await turn()
+  expect(sent()).toBe(0) // still there
+  held = [{ role: 'user', content: 'A summary.' }]
+  await turn()
+  expect(sent()).toBe(1)
+  const tool = (agentId?: string) => ($ as any).tool.call({ tool: 'Read', file_path: '/a', ...(agentId ? { agentId } : {}) })
+  await tool('sub')
+  expect(sent()).toBe(1) // a subagent is not the companion
+  await Promise.all([tool(), tool()])
+  expect(sent()).toBe(2) // two tools at once, one persona
 })
 
 test('a line is wrapped, a long word cut, and what precedes the pose dropped', async () => {
