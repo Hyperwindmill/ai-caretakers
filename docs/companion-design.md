@@ -1,6 +1,6 @@
 # AI companions for Claude sessions: design
 
-Date: 2026-12-26. Status: approved; slice 1 built and unit-tested, not yet seen running in a live session.
+Date: 2026-12-26. Status: approved; slice 1 built.
 
 ## Intent
 
@@ -35,7 +35,7 @@ its own.
 | Question | Options | Picked | Why |
 | --- | --- | --- | --- |
 | Where it lives | installed artifact app floating on the desktop; Claude mod with a pane | mod | tied to a session by construction; no Wayland limits |
-| Who injects the persona | the skill's own text; the mod via `prompt.compose` | mod | skill text is a normal message and dilutes on compaction |
+| Who injects the persona | the skill's own text; the mod via `prompt.compose`; the result of a tool the skill has the model call | tool result | the built-in security plugin passes a mod's `prompt.compose` and `skill.prompt` hooks by, so the first two never reach the mod |
 | Who moves the avatar | the agent, reminded by a hook; the mod from session events plus an agent tool for expressive moments | mod + tool | no token cost per turn, no stale pose |
 | Pose format | one SVG per pose; one SVG holding all poses; PNG sprite sheet | one SVG per pose | a model can write it in chat; adding a pose is adding a file |
 
@@ -55,10 +55,11 @@ A missing one falls back to `idle`. Any other pose is expressive and free.
 
 **Mod `companion`** — the engine, the same for every companion
 
-- Activation: a `skill.prompt` hook hears the `companion` skill, reads the
-  name from its text, loads the pack, stores the active companion in session state.
-- Persona: adds the pack's body, plus the list of expressive poses, as a
-  session-scoped system prompt section.
+- Activation: the `companion` skill has the model call the mod's `activate`
+  tool with the name; the tool loads the pack, stores the active companion in
+  session state and opens the pane.
+- Persona: the tool's result carries the pack's persona and the list of
+  expressive poses. It lives in the conversation, so a compaction can thin it.
 - Avatar: a pane beside the chat drawing the current pose with the `Svg`
   element.
 - State poses, set by the mod alone from session events: tool running ->
@@ -75,11 +76,11 @@ says the companion is now active.
 character, writes `companion.md`, draws a base character first and derives
 every pose from it so the animal stays the same, then shows a preview page.
 
-## To verify first (slice 1)
+## Seen running (slice 1, 2026-12-26)
 
-- The mod can hook the Skill tool call and read which companion was asked.
-  Fallback: the mod's own slash command `/companion <name>`.
-- The `Svg` element animates in the desktop pane as it does in the browser.
+In a Claude desktop session: activation, the animated avatar in the pane, the
+persona, the `pose` tool. Not drawn yet: `waiting` and `error`, which fall
+back to `idle`. Open: re-sending the persona after a compaction.
 
 ## Slices
 
