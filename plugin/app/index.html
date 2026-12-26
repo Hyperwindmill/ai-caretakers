@@ -36,6 +36,7 @@
         <label for="fName">Name<input id="fName" autocomplete="off" maxlength="60" required></label>
         <label for="fRole">Role<input id="fRole" autocomplete="off" maxlength="200" required><small>One line, shown under the avatar.</small></label>
         <label for="fPersona">Personality<textarea id="fPersona" rows="18" maxlength="20000" required></textarea><small>What the session is told when the companion is turned on: who it is, how it works, how it talks.</small></label>
+        <label class="check"><input type="checkbox" id="fWorkspace"> <span>It has a workspace<small>A folder of its own, for files the personality tells it to read or keep. The folder stays on each computer: tell Claude there which one it is, once.</small></span></label>
         <fieldset id="fPoses"><legend>When it strikes a pose</legend><div id="fWhen"></div></fieldset>
         <div class="bar">
           <button class="act primary" id="save" type="submit">Save</button>

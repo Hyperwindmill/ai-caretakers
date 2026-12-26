@@ -120,3 +120,39 @@ test('a pull never overwrites work done here, and a deletion is set aside', asyn
   expect(`${OWN}/zed/companion.json` in files).toBe(false)
   expect(`${OWN}/zed/companion.removed.json` in files).toBe(true)
 })
+
+test('a workspace is set once on a computer, and one that is missing is said, never guessed', async ($, on) => {
+  const files: Record<string, string> = { '/tmp/c.txt': line('zed', { ...zed('Read style.md first.'), workspace: true }), '/work/zed/style.md': 'x', '/work/note.txt': 'x' }
+  disk($, on, files)
+  await app($, { action: 'link', url: URL })
+  await app($, { action: 'pull', paths: ['/tmp/c.txt'] })
+  const bare = await activate($, 'zed')
+  expect(bare.includes('Read style.md first.')).toBe(true) // it comes anyway
+  expect(bare.includes('none is set on this computer')).toBe(true)
+
+  expect((await app($, { action: 'workspace', ids: ['zed'], dir: '/nowhere' })).includes('no folder')).toBe(true)
+  expect((await app($, { action: 'workspace', ids: ['zed'], dir: '/work/note.txt' })).includes('no folder')).toBe(true)
+  expect((await app($, { action: 'workspace', ids: ['zed'], dir: 'work' })).includes('absolute')).toBe(true)
+  expect((await app($, { action: 'workspace', ids: ['zed'], dir: '/work/zed' })).includes('Your workspace is the folder /work/zed')).toBe(true)
+  const set = await activate($, 'zed')
+  expect(set.includes('Your workspace is the folder /work/zed')).toBe(true)
+  expect(set.includes('missing on this computer')).toBe(false)
+
+  delete files['/work/zed/style.md'] // the folder is gone
+  expect((await activate($, 'zed')).includes('it is not there now')).toBe(true)
+  await app($, { action: 'workspace', ids: ['zed'], dir: '' })
+  expect(files[`${OWN}/workspaces.json`]).toBe('{}\n')
+})
+
+test('the wish for a workspace travels, the folder does not', async ($, on) => {
+  const files: Record<string, string> = { '/tmp/c.txt': line('zed', zed()), '/work/zed/a.md': 'x' }
+  disk($, on, files)
+  await app($, { action: 'link', url: URL })
+  await app($, { action: 'pull', paths: ['/tmp/c.txt'] })
+  expect((await activate($, 'zed')).includes('workspace')).toBe(false)
+  await app($, { action: 'workspace', ids: ['zed'], dir: '/work/zed' })
+  expect(JSON.parse(files[`${OWN}/zed/companion.json`]!).workspace).toBe(true)
+  expect((await app($, { action: 'pull', paths: ['/tmp/c.txt'] })).includes('changed on this computer only')).toBe(true)
+  expect(mark({ ...zed(), workspace: true }) === mark(zed())).toBe(false)
+  expect((toPack('zed', { ...zed(), workspace: 'yes' }) as any).workspace).toBe(undefined)
+})

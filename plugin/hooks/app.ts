@@ -23,7 +23,7 @@ export function toPack(id: string, doc: unknown): Pack | string {
   if (!svgs.idle) return 'it has no idle drawing'
   const poses: Record<string, string> = {}
   for (const [pose, when] of Object.entries(isRecord(doc.poses) ? doc.poses : {})) if (isText(when) && pose in svgs) poses[pose] = when
-  return { name, role, persona, poses, svgs }
+  return { name, role, persona, poses, svgs, ...(doc.workspace === true ? { workspace: true } : {}) }
 }
 
 export function toSettings(doc: unknown): Settings {
@@ -59,7 +59,9 @@ export function docsIn(path: string, text: string): { id: string; data: Record<s
 export function mark(p: Pack): string {
   const sorted = (r: Record<string, string>) => Object.entries(r).sort(([a], [b]) => (a < b ? -1 : 1))
   let h = 0x811c9dc5
-  for (const c of JSON.stringify([p.name, p.role, p.persona.trim(), sorted(p.poses), sorted(p.svgs).map(([k, v]) => [k, v.trim()])])) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193)
+  // the workspace counts only when set, so marks made before there was one still hold
+  const parts = [p.name, p.role, p.persona.trim(), sorted(p.poses), sorted(p.svgs).map(([k, v]) => [k, v.trim()]), ...(p.workspace ? ['workspace'] : [])]
+  for (const c of JSON.stringify(parts)) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193)
   return (h >>> 0).toString(36)
 }
 

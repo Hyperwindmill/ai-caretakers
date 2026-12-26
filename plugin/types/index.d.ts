@@ -5,12 +5,14 @@ export type Active = {
   persona: string
   poses: Record<string, string> // expressive pose -> when to use it
   svgs: Record<string, string> // pose -> SVG document
+  workspace?: true // it counts on a folder of its own; which one is set on each computer
+  folder?: { path: string; isThere: boolean } // that folder on this computer
 }
 export type Flash = { pose: string; line: string; until: number } // epoch ms
 export type Mood = { state: 'idle' | 'working' | 'waiting'; flash: Flash | null }
 export type Point = readonly [right: number, down: number, lean: number] // from the avatar's corner; lean in degrees
 export type Walk = { path: Point[]; start: number; ms: number } // start: epoch ms; it stays at the last point
-export type Pack = Omit<Active, 'id'>
+export type Pack = Omit<Active, 'id' | 'folder'>
 export type Settings = { seat?: 'backdrop' | 'pane'; wander?: boolean; favorite?: string } // from the app; they win over the plugin's options
 export type AppLink = { url: string; synced: Record<string, string> } // companion -> its mark when app and computer were last the same
 

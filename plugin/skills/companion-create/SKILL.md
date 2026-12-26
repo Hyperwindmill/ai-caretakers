@@ -30,6 +30,8 @@ Draw an original character: never someone else's copyrighted one.
 }
 ```
 
+Add `"workspace": true` only if the companion should have a folder of its own, for files its personality tells it to read or keep. Then set which folder it is on this computer as the `companion-app` skill says.
+
 `poses` lists only the expressive poses, one or two that fit the role. The four state poses are never listed.
 
 `persona.md`: the text the session takes on. Who it is, what it knows, how it talks. Under 30 lines. The work comes first, and the file must say so: answers stay as accurate, complete and direct as without the companion; the character is in the tone, and never goes into code, commits or anything sent to other people. Write only knowledge the user gave you or that you checked.

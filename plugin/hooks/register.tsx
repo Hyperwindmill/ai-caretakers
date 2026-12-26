@@ -3,7 +3,7 @@ import type { Register } from 'claude-code'
 
 import type { Active, AppLink, Mood, Pack, Settings, Walk } from '../types'
 import { docsIn, isAppUrl, mark, refreshNote, toPack, toSettings, verdict } from './app'
-import { STATE_POSES, currentId, currentPose, isSlug, personaSection } from './pack'
+import { STATE_POSES, currentId, currentPose, isSlug, personaSection, workspaceNote } from './pack'
 import { backdropScene } from './scene'
 import { REST, goBack, hurryHome, isHome, setOut } from './wander'
 
@@ -21,8 +21,9 @@ const mood = atom({ plugin: 'companion', key: 'mood' } as const, { state: 'idle'
 const walk = atom({ plugin: 'companion', key: 'walk' } as const, REST as Walk, { shape: 'walk-1' })
 
 // The person's own folder: one folder per companion, app.json (which app holds
-// them) and settings.json (the app's options). It is outside the plugin's folder,
-// which an update replaces.
+// them), settings.json (the app's options) and workspaces.json (each companion's
+// folder on this computer). It is outside the plugin's folder, which an update
+// replaces.
 async function home($: any, options: Record<string, unknown>): Promise<string> {
   if (options.packs) return String(options.packs)
   return `${(await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))}/.claude/companions`
@@ -32,6 +33,7 @@ async function readJson($: any, path: string): Promise<any> {
   return (await $.fs.exists(path)) ? JSON.parse(String(await $.fs.read(path))) : null
 }
 const appLink = async ($: any, own: string): Promise<AppLink | null> => readJson($, `${own}/app.json`).catch(() => null)
+const folders = async ($: any, own: string): Promise<Record<string, string>> => (await readJson($, `${own}/workspaces.json`).catch(() => null)) ?? {}
 const chosen = async ($: any, options: Record<string, unknown>): Promise<Record<string, unknown> & Settings> =>
   ({ ...options, ...toSettings(await readJson($, `${await home($, options)}/settings.json`).catch(() => null)) })
 
@@ -52,19 +54,22 @@ async function readPack($: any, dir: string): Promise<Pack> {
     if (await $.fs.exists(file)) svgs[pose] = String(await $.fs.read(file))
   }
   if (!svgs.idle) throw new Error(`${dir}/poses/idle.svg is missing`)
-  return { name: String(meta.name ?? ''), role: String(meta.role ?? ''), persona: String(await $.fs.read(`${dir}/persona.md`)), poses: meta.poses ?? {}, svgs }
+  return { name: String(meta.name ?? ''), role: String(meta.role ?? ''), persona: String(await $.fs.read(`${dir}/persona.md`)), poses: meta.poses ?? {}, svgs, ...(meta.workspace === true ? { workspace: true as const } : {}) }
 }
+
+const isFolder = async ($: any, path: string): Promise<boolean> => (await $.fs.exists(path)) && (await $.fs.stat(path)).kind !== 'file'
 
 async function load($: any, own: string, asked: string): Promise<Active> {
   const { id, dir } = await packDir($, own, asked)
   const pack = await readPack($, dir)
-  return { ...pack, id, name: pack.name || id }
+  const path = (await folders($, own))[id]
+  return { ...pack, id, name: pack.name || id, ...(path ? { folder: { path, isThere: await isFolder($, path) } } : {}) }
 }
 
 async function writePack($: any, dir: string, p: Pack) {
   for (const [pose, svg] of Object.entries(p.svgs)) await $.fs.write(`${dir}/poses/${pose}.svg`, svg)
   await $.fs.write(`${dir}/persona.md`, p.persona)
-  await $.fs.write(`${dir}/companion.json`, `${JSON.stringify({ name: p.name, role: p.role, poses: p.poses }, null, 2)}\n`)
+  await $.fs.write(`${dir}/companion.json`, `${JSON.stringify({ name: p.name, role: p.role, ...(p.workspace ? { workspace: true } : {}), poses: p.poses }, null, 2)}\n`)
 }
 
 async function packsIn($: any, folder: string): Promise<string[]> {
@@ -142,6 +147,21 @@ async function pullApp($: any, own: string, link: AppLink, paths: string[], take
   }
   await $.fs.write(`${own}/app.json`, `${JSON.stringify({ ...link, synced }, null, 2)}\n`)
   return news
+}
+
+// Sets the folder a companion has on this computer, or forgets it. One of the
+// person's own is marked as counting on a workspace, so that another computer
+// says when it has none.
+async function setFolder($: any, own: string, asked: string, path: string): Promise<string> {
+  const { id, dir } = await packDir($, own, asked)
+  const { [id]: _, ...rest } = await folders($, own)
+  await $.fs.write(`${own}/workspaces.json`, `${JSON.stringify(path ? { ...rest, [id]: path } : rest, null, 2)}\n`)
+  if (!path) return `${id} has no workspace on this computer any more. The folder itself was not touched.`
+  const done = `The workspace of ${id} on this computer is now ${path}.`
+  const meta = JSON.parse(String(await $.fs.read(`${dir}/companion.json`)))
+  if (dir !== `${own}/${id}` || meta.workspace === true) return done
+  await $.fs.write(`${dir}/companion.json`, `${JSON.stringify({ ...meta, workspace: true }, null, 2)}\n`)
+  return `${done} It is now marked as counting on one${(await appLink($, own)) ? ': send it to the companions app, so other computers know.' : '.'}`
 }
 
 function offerTool($: any, a: Active) {
@@ -257,15 +277,15 @@ export const register: Register = (on, options) => {
     await $.tool.register({
       name: 'app',
       title: 'Companion: app',
-      description: 'The local side of the companions app, an artifact holding the person\'s companions and options. Call it only when a companion skill or tool says so. "status": which app this computer uses. "prepare": write the app\'s files and the person\'s companions into the folder `dir`, to publish. "link": remember the app at `url`. "pull": take documents saved from the app at `paths` onto this computer.',
+      description: 'The local side of the companions app, an artifact holding the person\'s companions and options. Call it only when a companion skill or tool says so. "status": which app this computer uses. "prepare": write the app\'s files and the person\'s companions into the folder `dir`, to publish. "link": remember the app at `url`. "pull": take documents saved from the app at `paths` onto this computer. "workspace": set the folder `dir` as the workspace of the companion in `ids` on this computer, or forget it when `dir` is empty; it needs no app.',
       inputSchema: {
         type: 'object',
         properties: {
-          action: { type: 'string', enum: ['status', 'prepare', 'link', 'pull'] },
-          dir: { type: 'string', description: 'prepare: absolute path of an empty folder.' },
+          action: { type: 'string', enum: ['status', 'prepare', 'link', 'pull', 'workspace'] },
+          dir: { type: 'string', description: 'prepare: absolute path of an empty folder. workspace: absolute path of an existing folder.' },
           url: { type: 'string', description: 'link: the artifact\'s claude.ai link.' },
           paths: { type: 'array', items: { type: 'string' }, description: 'pull: absolute paths of the saved files, or of their folder.' },
-          ids: { type: 'array', items: { type: 'string' }, description: 'prepare: only these companions of the person.' },
+          ids: { type: 'array', items: { type: 'string' }, description: 'prepare: only these companions of the person. workspace: the one companion.' },
           take: { type: 'array', items: { type: 'string' }, description: 'pull: companions the person wants replaced by the app\'s version.' },
           drop: { type: 'array', items: { type: 'string' }, description: 'pull: companions deleted in the app, to set aside here.' },
         },
@@ -302,7 +322,8 @@ export const register: Register = (on, options) => {
     await update($, active, () => a)
     await offerTool($, a)
     await show($, a, now)
-    return say([personaSection(a, TOOL), 'The companion is now active. Greet the user in character, in one line.', app ? refreshNote(app, APP) : ''].filter(Boolean).join('\n\n'))
+    const missing = (a.folder ? !a.folder.isThere : a.workspace) ? `Then tell them, in one plain line, that your workspace is missing on this computer, and that they can name a folder for it, once. When they do, call ${APP} with action "workspace", that folder as \`dir\` and ["${a.id}"] as \`ids\`.` : ''
+    return say([personaSection(a, TOOL), 'The companion is now active. Greet the user in character, in one line.', missing, app ? refreshNote(app, APP) : ''].filter(Boolean).join('\n\n'))
   }).catch((_, e) => ({ deny: `The companion "${(e as unknown as { name?: string }).name}" could not be loaded: is its folder there, with companion.json, persona.md and poses/idle.svg? If the person made it on another computer, the companion-app skill brings it here.` }))
 
   on('tool.run', { tool: APP }, async ($, e) => {
@@ -315,6 +336,18 @@ export const register: Register = (on, options) => {
       if (!isAppUrl(url)) return { deny: `"${url}" is not the link of an artifact on claude.ai.` }
       await $.fs.write(`${own}/app.json`, `${JSON.stringify({ url, synced: app?.url === url ? app.synced : {} }, null, 2)}\n`)
       return say(`This computer now uses the companions app ${url}.`)
+    }
+    if (action === 'workspace') {
+      const [id = ''] = ids
+      if (ids.length !== 1 || !isSlug(id)) return { deny: '`ids` must name one companion.' }
+      if (dir && !isPath(dir)) return { deny: '`dir` must be an absolute path.' }
+      if (dir && !(await isFolder($, dir))) return { deny: `There is no folder ${dir}. Ask the user whether to create it, then set it.` }
+      const done = await setFolder($, own, id, dir)
+      const was = await read($, active)
+      const a = was && [id, currentId(id)].includes(was.id) ? await load($, own, was.id) : null
+      if (!a) return say(done)
+      await update($, active, () => a)
+      return say(`${done}\n\n${workspaceNote(a)}`)
     }
     if (action !== 'pull') return { deny: `No action "${action}".` }
     if (!app) return { deny: 'This computer knows no companions app: link it first.' }

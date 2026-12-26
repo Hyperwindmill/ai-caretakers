@@ -20,7 +20,7 @@ its own.
 
 ## Non-goals (this round)
 
-- Per-companion memory workspace (the folder leaves room for it).
+- Per-companion memory (the workspace leaves room for it).
 - Buttons that hand work to caretaker or to other sessions.
 - A pet roaming the desktop outside the Claude window (GNOME Wayland ignores
   window positions).
@@ -243,3 +243,26 @@ with a gallery, an editor and the options, over the artifact's database.
   the database (pane, favorite) held at the next activation. Artifact calls were
   made by the developing session; headless ones have no artifact tools, so the
   skill has not yet been run whole by one session.
+
+## A companion's workspace (built 2026-12-26, not yet seen in the desktop app)
+
+A folder of the companion's own, for files its personality links to. It is not
+the folder the session works in, and it belongs to the standalone version only:
+Caretaker's agents already have theirs.
+
+- **The wish travels, the folder does not.** `workspace: true` is part of the
+  companion, so it goes through the app. Which folder it is stays in
+  `workspaces.json` on each computer, set once by the `app` tool's `workspace`
+  action.
+- **The person decides how it is used**, in the personality. The mod only says
+  where the folder is, that a file named without a full path is in it, and that
+  what must be read at the start is read before the greeting.
+- **Missing folder:** the companion comes anyway, says so in one line, and is
+  told not to guess what its files say. What must hold everywhere belongs in the
+  personality itself.
+- The mod does not read the workspace: the session does, with its own tools and
+  permissions, so Claude Code may ask before reading outside the session's
+  folder.
+- Seen running in headless sessions: with no folder it warned; given one, it
+  read the linked file and followed it; a new session did so by itself.
+- Memory is not built. The proposal is in the roadmap.
