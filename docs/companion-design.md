@@ -102,3 +102,44 @@ character in every pose, and it was activated in a live session.
 ## Left to the builder
 
 Timings, pane layout, wording of the injected section, test shape.
+
+## Direction: where the avatar lives (decided 2026-12-26)
+
+Decided by Daniele after two throwaway spikes he looked at in a live session.
+
+- **The window backdrop is the main stage.** The avatar lives behind the
+  conversation and the backdrop becomes whatever we want: the companion can
+  peek up from the bottom edge now and then, stand beside the chat, wander.
+- **The pane stays** for people who prefer the avatar kept apart.
+- **Which seats are on is an option**, to be designed later (per user, maybe
+  per companion).
+- Beside the prompt only a small face made of characters fits; it is a
+  possible third seat, not decided.
+
+What the spikes and the API reading established:
+
+- Backdrop: a `ui.render` hook on `{ component: 'Backdrop' }` answers one
+  `Svg`, after `$.theme.set({ backdrop: { scene, glass } })`. The SVG poses of
+  a pack are reusable there as they are. Pure vector only: no script, no
+  embedded image or font, no backslash in `<style>`. Seen running: the idle
+  owl hopping across the window with `glass: { blur: 0, opacity: 0.75 }`.
+- Setting a backdrop sets the session's theme, so it changes how the panels
+  look; opacity and blur are the knobs for readability.
+- Reactivity: the mod redraws the backdrop on any event (session state, tool
+  calls, a timer, the `pose` tool) by answering a different SVG. A click on
+  the bare backdrop reaches the mod with coordinates (`ui.pointer`). A
+  `Shader` can sit over the SVG for continuous effects.
+- Scripted, randomised behaviour is the mod's job: a timer picks the next
+  move at random and the mod answers an SVG holding that one move ("from A to
+  B in 6s, then rest"). The mod chose B, so the next move starts there and
+  nothing jumps. The grain is the move, not the frame. Not tried yet: how
+  smooth the hand-over between moves is, and how often a redraw is affordable.
+- Beside the prompt (`BesidePrompt`): character cells only, no SVG. A pixel
+  sprite in half blocks reads as coarse and out of proportion; a four-line
+  face in characters whose eyes follow the session state reads well.
+- A free, draggable position is not offered by the mod API: the choice is
+  among these seats.
+
+Next, in order: a backdrop seat in the real plugin driven by the same state
+and poses as the pane; the random wander with peeking; then the options.
+
