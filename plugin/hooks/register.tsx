@@ -15,8 +15,16 @@ const FLASH_MS = 8000 // how long an expressive pose or an error stays up
 const active = atom({ plugin: 'companion', key: 'active' } as const, null as Active | null, { shape: 'active-1' })
 const mood = atom({ plugin: 'companion', key: 'mood' } as const, { state: 'idle', flash: null } as Mood, { shape: 'mood-1' })
 
+// The person's own companions first, then those shipped with the plugin. Their
+// folder is outside the plugin's, which an update replaces.
+async function packDir($: any, packs: string, id: string): Promise<string> {
+  const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
+  const own = `${packs || `${home}/.claude/companions`}/${id}`
+  return (await $.fs.exists(`${own}/companion.json`)) ? own : `${$.plugin.root}/companions/${id}`
+}
+
 async function load($: any, packs: string, id: string): Promise<Active> {
-  const dir = `${packs || `${$.plugin.root}/../companions`}/${id}`
+  const dir = await packDir($, packs, id)
   const meta = JSON.parse(String(await $.fs.read(`${dir}/companion.json`)))
   const svgs: Record<string, string> = {}
   for (const pose of [...STATE_POSES, ...Object.keys(meta.poses ?? {})]) {
@@ -51,6 +59,28 @@ function offerTool($: any, a: Active) {
 async function show($: any, a: Active, seat: unknown) {
   if (seat !== 'pane' && (await $.theme.set({ backdrop: { scene: SCENE, glass: GLASS } })).isDrawn) return
   await $.ui.open({ id: PANE, title: a.name })
+}
+
+// The persona lives in the conversation, so a compaction can thin it or drop it.
+// When what the model reads no longer holds it whole, it is sent again.
+let keeping = false // tools called together would each send it
+async function keepPersona($: any) {
+  if (keeping) return
+  keeping = true
+  try {
+    const a = await read($, active)
+    if (a) await resendPersona($, a)
+  } finally {
+    keeping = false
+  }
+}
+
+async function resendPersona($: any, a: Active) {
+  const persona = personaSection(a, TOOL)
+  const seen = JSON.stringify(await $.session.messages({ as: 'api' }))
+  if (seen.includes(JSON.stringify(persona).slice(1, -1))) return
+  const text = `The companion the user turned on is still active, but the conversation no longer holds its persona. Go on in character, without greeting again.\n\n${persona}`
+  await $.session.append({ message: { type: 'user', content: [{ type: 'text', text }] } })
 }
 
 function say(text: string) {
@@ -98,9 +128,17 @@ export const register: Register = (on, options) => {
     await update($, active, () => a)
     await offerTool($, a)
     await show($, a, options.seat)
-    // ponytail: the persona lives in the conversation, so a compaction can thin it; re-send it after one if that shows.
     return say(`${personaSection(a, TOOL)}\n\nThe companion is now active. Greet the user in character, in one line.`)
   }).catch((_, e) => ({ deny: `The companion "${(e as unknown as { name?: string }).name}" could not be loaded: is its folder there, with companion.json, persona.md and poses/idle.svg?` }))
+
+  // Looked at before each prompt, so the turn it opens has the persona, and at
+  // each tool call, for a compaction inside a turn. The security plugin passes a
+  // mod's session.compact and classic.SessionStart hooks by, and what turn.start
+  // appends waits for the turn after.
+  on('prompt.submit', async ($, e, next) => {
+    await keepPersona($)
+    return next(e)
+  }).catch(($, e, next) => next(e))
 
   on('session.state', async ($, e, next) => {
     if (await read($, active)) {
@@ -111,6 +149,7 @@ export const register: Register = (on, options) => {
   })
 
   on('tool.call', async ($, e, next) => {
+    if (e.agentId === undefined) await keepPersona($)
     const ran = await next(e)
     if (ran.deny === undefined && ran.isError === true && (await read($, active))) await flash($, 'error', '')
     return ran

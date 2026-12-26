@@ -5,7 +5,7 @@ description: Create a new companion pack (persona plus animated avatar) in this 
 
 Create a companion pack. What the user already said: $ARGUMENTS
 
-The packs folder is `${CLAUDE_PLUGIN_ROOT}/../companions` (or the folder the plugin's `packs` option names). A pack is `<packs>/<id>/`, where `<id>` is a lowercase slug (`a-z`, `0-9`, `-`). `<packs>/gufo/` is a working example: read it first. Never overwrite an existing pack without the user's yes.
+The packs folder is `~/.claude/companions` (or the folder the plugin's `packs` option names); create it if it is missing, and write there with its absolute path. A pack is `<packs>/<id>/`, where `<id>` is a lowercase slug (`a-z`, `0-9`, `-`). `${CLAUDE_PLUGIN_ROOT}/companions/puntiglio/` is a working example, with its generator: read it first. Never write in the plugin's own folder, which an update replaces, unless the user is developing the plugin itself. Never overwrite an existing pack without the user's yes, and say so when a name is already one of the plugin's: the user's pack takes its place.
 
 ## 1. Ask who it is
 
