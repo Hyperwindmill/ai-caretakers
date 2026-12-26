@@ -8,9 +8,11 @@ export type Active = {
 }
 export type Flash = { pose: string; line: string; until: number } // epoch ms
 export type Mood = { state: 'idle' | 'working' | 'waiting'; flash: Flash | null }
+export type Point = readonly [right: number, down: number, lean: number] // from the avatar's corner; lean in degrees
+export type Walk = { path: Point[]; start: number; ms: number } // start: epoch ms; it stays at the last point
 
 declare module 'claude-code' {
   interface PluginState {
-    companion: { active: Shaped<Active | null>; mood: Shaped<Mood> }
+    companion: { active: Shaped<Active | null>; mood: Shaped<Mood>; walk: Shaped<Walk> }
   }
 }

@@ -15,6 +15,13 @@
       "default": "backdrop",
       "required": false
     },
+    "wander": {
+      "type": "boolean",
+      "title": "Let the avatar wander",
+      "description": "Now and then, while the session is idle, the avatar leaves its corner behind the conversation: it peeks from an edge or takes a short stroll. Off: it stays in its corner.",
+      "default": true,
+      "required": false
+    },
     "packs": {
       "type": "string",
       "title": "Your companions folder",

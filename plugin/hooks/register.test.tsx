@@ -15,9 +15,9 @@ const BACKDROP = { plugin: 'companion', component: 'Backdrop', requestId: 'backd
 
 // The engine beneath the mod: files, a theme some app draws (or none), a pane.
 function engine($: any, on: any, isDrawn: boolean, files: Record<string, string> = {}) {
-  const calls: string[] = []
+  const calls: string[] & { clock?: any } = []
   const file = (path: string) => files[path] ?? (path.startsWith('/home/me/') ? undefined : FILES[path.split('/companions/gufo/')[1] ?? ''])
-  mock.clock(on)
+  calls.clock = mock.clock(on)
   mock.env(on, { HOME: '/home/me' })
   on('fs.exists', (_: any, e: any) => ({ value: file(e.path) !== undefined }))
   on('fs.read', (_: any, e: any) => ({ value: file(e.path) }))
@@ -51,6 +51,23 @@ test('the backdrop follows the session, shows a pose with its line, and goes whe
 
   await activate($, 'off')
   expect(calls).toEqual(['theme.set', 'ui.close', 'theme.clear'])
+})
+
+test('left idle the avatar wanders off, and work calls it home', async ($, on) => {
+  const { clock } = engine($, on, true)
+  await activate($, 'gufo')
+  const ui = await $.ui.mount({ ...BACKDROP, surface: 'desktop' })
+  const scene = async () => String(((await ui.find({ type: 'Svg' })) as any)?.props.source)
+  await clock.advance(20000)
+  expect((await scene()).includes('companion-walk{')).toBe(false)
+  await clock.advance(41000)
+  expect((await scene()).includes('@keyframes companion-walk{')).toBe(true)
+  await ($ as any).session.state({ status: 'busy' })
+  const home = await scene()
+  expect(home.includes('100%{transform:translate(1445px,830px) rotate(0deg)}')).toBe(true)
+  await clock.advance(120000)
+  expect(await scene()).toBe(home) // it stays there while the session works
+  await ui.unmount()
 })
 
 test('where no app draws a backdrop the pane opens', async ($, on) => {

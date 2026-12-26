@@ -1,9 +1,10 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Active, Mood } from '../types'
+import type { Active, Mood, Walk } from '../types'
 import { STATE_POSES, currentPose, isSlug, personaSection } from './pack'
 import { backdropScene } from './scene'
+import { REST, goBack, hurryHome, isHome, setOut } from './wander'
 
 const PANE = 'companion'
 const SCENE = 'companion'
@@ -14,6 +15,7 @@ const FLASH_MS = 8000 // how long an expressive pose or an error stays up
 
 const active = atom({ plugin: 'companion', key: 'active' } as const, null as Active | null, { shape: 'active-1' })
 const mood = atom({ plugin: 'companion', key: 'mood' } as const, { state: 'idle', flash: null } as Mood, { shape: 'mood-1' })
+const walk = atom({ plugin: 'companion', key: 'walk' } as const, REST as Walk, { shape: 'walk-1' })
 
 // The person's own companions first, then those shipped with the plugin. Their
 // folder is outside the plugin's, which an update replaces.
@@ -56,9 +58,41 @@ function offerTool($: any, a: Active) {
 
 // Seats the avatar: behind the conversation, or in the pane where the person
 // chose it or where no attached app draws a backdrop (a terminal, say).
-async function show($: any, a: Active, seat: unknown) {
-  if (seat !== 'pane' && (await $.theme.set({ backdrop: { scene: SCENE, glass: GLASS } })).isDrawn) return
+async function show($: any, a: Active, options: Record<string, unknown>) {
+  if (options.seat !== 'pane' && (await $.theme.set({ backdrop: { scene: SCENE, glass: GLASS } })).isDrawn) {
+    if (options.wander !== false) roam($, atHome())
+    return
+  }
   await $.ui.open({ id: PANE, title: a.name })
+}
+
+// How long the avatar stays put: at home, then away.
+const atHome = () => 25000 + Math.random() * 35000
+const away = () => 6000 + Math.random() * 6000
+
+// Now and then the avatar leaves its corner, and comes back. It does so only
+// while the session is idle and it has nothing to show.
+let roaming = 0 // the newest round; an older one stops
+function roam($: any, wait: number) {
+  const round = ++roaming
+  $.clock.after(wait, () => wander($, round))
+}
+
+async function wander($: any, round: number) {
+  const { state, flash: shown } = await read($, mood)
+  const now = await $.clock.now()
+  if (round !== roaming || !(await read($, active))) return
+  if (state !== 'idle' || (shown && shown.until > now)) return roam($, atHome())
+  const was = await read($, walk)
+  const out = isHome(was, now)
+  const next = out ? setOut(Math.random(), now) : goBack(was, now)
+  await update($, walk, () => next)
+  roam($, next.ms + (isHome(next, now + next.ms) ? atHome() : away()))
+}
+
+async function comeHome($: any) {
+  const now = await $.clock.now()
+  await update($, walk, w => hurryHome(w, now))
 }
 
 // The persona lives in the conversation, so a compaction can thin it or drop it.
@@ -88,7 +122,8 @@ function say(text: string) {
 }
 
 async function flash($: any, pose: string, line: string) {
-  const until = Date.now() + FLASH_MS
+  const until = (await $.clock.now()) + FLASH_MS
+  await comeHome($)
   await update($, mood, m => ({ ...m, flash: { pose, line, until } }))
   // The pane redraws on a write, so the flash is taken down by one.
   $.clock.after(FLASH_MS, () => update($, mood, m => (m.flash?.until === until ? { ...m, flash: null } : m)))
@@ -105,7 +140,7 @@ export const register: Register = (on, options) => {
     const a = await read($, active) // set again after a reload or a resume
     if (a) {
       await offerTool($, a)
-      void show($, a, options.seat) // a resume brings no theme back
+      void show($, a, options) // a resume brings no theme back
     }
     return next(e)
   })
@@ -118,6 +153,7 @@ export const register: Register = (on, options) => {
     if (name === 'off') {
       const was = await read($, active)
       await update($, active, () => null)
+      await update($, walk, () => REST)
       await $.ui.close({ id: PANE })
       // This clears the session's theme, whoever set it: only when it can be ours.
       if (was && options.seat !== 'pane') await $.theme.clear()
@@ -127,7 +163,7 @@ export const register: Register = (on, options) => {
     const a = await load($, String(options.packs ?? ''), name)
     await update($, active, () => a)
     await offerTool($, a)
-    await show($, a, options.seat)
+    await show($, a, options)
     return say(`${personaSection(a, TOOL)}\n\nThe companion is now active. Greet the user in character, in one line.`)
   }).catch((_, e) => ({ deny: `The companion "${(e as unknown as { name?: string }).name}" could not be loaded: is its folder there, with companion.json, persona.md and poses/idle.svg?` }))
 
@@ -144,6 +180,7 @@ export const register: Register = (on, options) => {
     if (await read($, active)) {
       const state: Mood['state'] = e.status === 'busy' ? 'working' : e.status
       await update($, mood, m => (m.state === state ? m : { ...m, state }))
+      if (state !== 'idle') await comeHome($)
     }
     return next(e)
   })
@@ -168,8 +205,9 @@ export const register: Register = (on, options) => {
     const a = await read($, active)
     const els = $.ui.resolve(e)
     if (!a || !('Svg' in els)) return next(e)
-    const { pose, line } = currentPose(await read($, mood), a.svgs, Date.now())
-    return <els.Svg source={backdropScene(a.svgs[pose]!, line)} alt={`${a.name}: ${pose}`} />
+    const now = await $.clock.now()
+    const { pose, line } = currentPose(await read($, mood), a.svgs, now)
+    return <els.Svg source={backdropScene(a.svgs[pose]!, line, await read($, walk), now)} alt={`${a.name}: ${pose}`} />
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -177,7 +215,7 @@ export const register: Register = (on, options) => {
     const { Box, Text } = els
     const a = await read($, active)
     if (!a) return <Text dimColor>No companion is active.</Text>
-    const { pose, line } = currentPose(await read($, mood), a.svgs, Date.now())
+    const { pose, line } = currentPose(await read($, mood), a.svgs, await $.clock.now())
     const Svg = 'Svg' in els ? els.Svg : null
 
     return (
