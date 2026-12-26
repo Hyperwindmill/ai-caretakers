@@ -20,6 +20,9 @@ const PAGE = ['index.html', 'app.css', 'app.js'] // the app's own files, in the 
 const FLASH_MS = 8000 // how long an expressive pose or an error stays up
 
 const active = atom({ plugin: 'companion', key: 'active' } as const, null as Active | null, { shape: 'active-1' })
+// The active companion's id, kept with the conversation: the rest of the state
+// ends with the process, and a session opened again starts from this.
+const who = atom({ plugin: 'companion', key: 'who' } as const, '', { shape: 'who-1' })
 const mood = atom({ plugin: 'companion', key: 'mood' } as const, { state: 'idle', flash: null } as Mood, { shape: 'mood-1' })
 const walk = atom({ plugin: 'companion', key: 'walk' } as const, REST as Walk, { shape: 'walk-1' })
 
@@ -188,12 +191,22 @@ function offerTool($: any, a: Active) {
 
 // Seats the avatar: behind the conversation, or in the pane where the person
 // chose it or where no attached app draws a backdrop (a terminal, say).
+let isEarly = false // shown before any app was there: which seat it can have is still open
 async function show($: any, a: Active, options: Record<string, unknown>) {
+  isEarly = !(await $.session.surfaces()).length
   if (options.seat !== 'pane' && (await $.theme.set({ backdrop: { scene: SCENE, glass: GLASS } })).isDrawn) {
     if (options.wander !== false) roam($, atHome())
     return
   }
+  if (isEarly && options.seat !== 'pane') return // the backdrop stands for an app that comes; session.attach looks again
   await $.ui.open({ id: PANE, title: a.name })
+}
+
+// Once an app is there, a companion shown too early gets its seat.
+async function seatAgain($: any, options: Record<string, unknown>) {
+  if (!isEarly || !(await $.session.surfaces()).length) return
+  const a = await read($, active)
+  if (a) await show($, a, await chosen($, options))
 }
 
 // Takes the avatar down. Clearing the theme clears whoever set it, so only when
@@ -257,6 +270,16 @@ async function resendPersona($: any, a: Active) {
   await $.session.append({ message: { type: 'user', content: [{ type: 'text', text }] } })
 }
 
+// The companion a session had when it was closed, from its folder as it is now;
+// none if it is gone. The id comes from the transcript's file: checked.
+async function comeBack($: any, own: string): Promise<Active | null> {
+  const id = await read($, who)
+  if (!id || !isSlug(id)) return null
+  const a = await load($, own, id).catch(() => null)
+  if (a) await update($, active, () => a)
+  return a
+}
+
 function say(text: string) {
   return { result: text } // a registered tool answers text, or a list of blocks
 }
@@ -295,13 +318,20 @@ export const register: Register = (on, options) => {
         required: ['action'],
       },
     })
-    const a = await read($, active) // set again after a reload or a resume
+    const a = (await read($, active)) ?? (await comeBack($, await home($, options))) // after a reload, or a session opened again
     if (a) {
       await offerTool($, a)
       void show($, a, await chosen($, options)) // a resume brings no theme back
     }
     return next(e)
   })
+
+  // A session opened again starts before its app is there to draw.
+  on('session.attach', async ($, e, next) => {
+    const joined = await next(e)
+    await seatAgain($, options)
+    return joined
+  }).catch(($, e, next) => next(e))
 
   // The switch. The built-in security plugin passes a mod's skill.prompt and
   // prompt.compose hooks by, so the skill asks the model to call this tool and
@@ -311,6 +341,7 @@ export const register: Register = (on, options) => {
     if (name === 'off') {
       const was = await read($, active)
       await update($, active, () => null)
+      await update($, who, () => '', { lasts: 'transcript' })
       await update($, walk, () => REST)
       await leave($, was, await chosen($, options))
       return say('The companion is off: from now on answer as yourself, with no persona. Say so in one line.')
@@ -323,6 +354,7 @@ export const register: Register = (on, options) => {
     const a = await load($, own, id)
     const app = await appLink($, own)
     await update($, active, () => a)
+    await update($, who, () => a.id, { lasts: 'transcript' })
     await offerTool($, a)
     await show($, a, now)
     const missing = (a.folder ? !a.folder.isThere : a.workspace) ? `Then tell them, in one plain line, that your workspace is missing on this computer, and that they can name a folder for it, once. When they do, call ${APP} with action "workspace", that folder as \`dir\` and ["${a.id}"] as \`ids\`.` : ''
@@ -378,6 +410,7 @@ export const register: Register = (on, options) => {
   // mod's session.compact and classic.SessionStart hooks by, and what turn.start
   // appends waits for the turn after.
   on('prompt.submit', async ($, e, next) => {
+    await seatAgain($, options) // a terminal joins without saying so
     await keepPersona($)
     return next(e)
   }).catch(($, e, next) => next(e))

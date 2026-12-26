@@ -18,6 +18,6 @@ export type AppLink = { url: string; synced: Record<string, string> } // compani
 
 declare module 'claude-code' {
   interface PluginState {
-    companion: { active: Shaped<Active | null>; mood: Shaped<Mood>; walk: Shaped<Walk> }
+    companion: { active: Shaped<Active | null>; who: Shaped<string>; mood: Shaped<Mood>; walk: Shaped<Walk> }
   }
 }

@@ -14,7 +14,7 @@ const FILES: Record<string, string> = {
 const BACKDROP = { plugin: 'companion', component: 'Backdrop', requestId: 'backdrop', props: { scene: 'companion', plugin: 'companion', glass: false } } as const
 
 // The engine beneath the mod: files, a theme some app draws (or none), a pane.
-function engine($: any, on: any, isDrawn: boolean, files: Record<string, string> = {}) {
+function engine($: any, on: any, drawn: boolean | { isDrawn: boolean }, files: Record<string, string> = {}, here: string[] = ['desktop']) {
   const calls: string[] & { clock?: any } = []
   const file = (path: string) => files[path] ?? (path.startsWith('/home/me/') ? undefined : FILES[path.split('/companions/hoot/')[1] ?? ''])
   calls.clock = mock.clock(on)
@@ -24,7 +24,9 @@ function engine($: any, on: any, isDrawn: boolean, files: Record<string, string>
   on('tool.register', (_: any, e: any) => ({ value: { tool: e.name } }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('session.state', (_: any, e: any) => ({ status: e.status }))
-  on('theme.set', () => (calls.push('theme.set'), { value: isDrawn ? { isDrawn, requestId: 'backdrop' } : { isDrawn, reason: 'no app' } }))
+  on('session.surfaces', () => ({ value: [...here] }))
+  on('session.attach', (_: any, e: any) => ({ clientId: e.clientId }))
+  on('theme.set', () => { calls.push('theme.set'); const { isDrawn } = typeof drawn === 'object' ? drawn : { isDrawn: drawn }; return { value: isDrawn ? { isDrawn, requestId: 'backdrop' } : { isDrawn, reason: 'no app' } } })
   on('theme.clear', () => (calls.push('theme.clear'), { value: { isDrawn: false, reason: 'cleared' } }))
   on('ui.open', () => (calls.push('ui.open'), { value: { isPlaced: true } }))
   on('ui.close', () => (calls.push('ui.close'), { value: undefined }))
@@ -132,4 +134,27 @@ test('a line is wrapped, a long word cut, and what precedes the pose dropped', a
   expect(wrap('uno due tre', 7)).toEqual(['uno due', 'tre'])
   expect(wrap('abcdefgh', 3)).toEqual(['abc', 'def', 'gh'])
   expect(backdropScene('<?xml version="1.0"?><svg viewBox="0 0 200 200"/>', '').includes('<?xml')).toBe(false)
+})
+
+test('a session opened again before its app is there takes the backdrop, or the pane where none is drawn', async ($, on) => {
+  const seats = { isDrawn: false }
+  const here: string[] = []
+  const calls = engine($, on, seats, {}, here)
+  await activate($, 'hoot')
+  expect(calls).toEqual(['theme.set']) // no pane yet: a backdrop may still come
+  here.push('desktop')
+  seats.isDrawn = true
+  await ($ as any).session.attach({ surface: 'desktop', clientId: 'a' })
+  expect(calls).toEqual(['theme.set', 'theme.set'])
+  await ($ as any).session.attach({ surface: 'mobile', clientId: 'b' })
+  expect(calls).toEqual(['theme.set', 'theme.set']) // seated already
+})
+
+test('in a terminal the pane opens once it is there', async ($, on) => {
+  const here: string[] = []
+  const calls = engine($, on, { isDrawn: false }, {}, here)
+  await activate($, 'hoot')
+  here.push('terminal')
+  await ($ as any).session.attach({ surface: 'terminal', clientId: 'a' })
+  expect(calls).toEqual(['theme.set', 'theme.set', 'ui.open'])
 })

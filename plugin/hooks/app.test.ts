@@ -63,6 +63,7 @@ function disk($: any, on: any, files: Record<string, string>) {
   on('fs.list', (_: any, e: any) => ({ value: [...new Set(under(e.path).map(f => f.slice(e.path.length + 1).split('/')[0]!))].map(name => ({ name, kind: `${e.path}/${name}` in files ? 'file' : 'directory', isLink: false })) }))
   on('tool.register', (_: any, e: any) => ({ value: { tool: e.name } }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  on('session.surfaces', () => ({ value: ['desktop'] }))
   on('theme.set', () => (calls.push('theme.set'), { value: { isDrawn: true, requestId: 'backdrop' } }))
   on('theme.clear', () => (calls.push('theme.clear'), { value: { isDrawn: false, reason: 'cleared' } }))
   on('ui.open', () => (calls.push('ui.open'), { value: { isPlaced: true } }))
