@@ -72,3 +72,5 @@ It writes `<pack>/preview.html`: all poses on a light and a dark background, as 
 ## 5. Hand it over
 
 Give the user the preview link and tell them to activate it with `/companion <id>`. To change a pose later, edit `poses.py` and run step 4 again.
+
+A companion made here is only on this computer. Call `mcp__companion__app` with action `status`: if it names an app, send the new or changed companion there as the `companion-app` skill says; if not, offer once, in one line, to put it in their companions app, a private page that keeps their companions on every computer.

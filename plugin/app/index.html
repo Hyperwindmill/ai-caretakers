@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Companions</title>
+<meta name="claude:search" content="A gallery of animated companions, small animals with a job and a personality that a Claude session can take on. The owner opens one to see its poses, changes its name, role and personality, makes copies, and sets where the avatar lives and whether it wanders. Layout: a narrow navigation column, a grid of animals, then the open companion with its stage on top and its text below.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<nav id="nav" aria-label="Sections">
+  <a href="#companions" data-screen="companions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9 4 4l5 2.5M19 9l1-5-5 2.5"/><path d="M4.5 13a7.5 7 0 0 0 15 0c0-4-3.4-7-7.5-7s-7.5 3-7.5 7z"/><path d="M9 12v.5M15 12v.5M11 15.5h2"/></svg><span>Companions</span></a>
+  <a href="#options" data-screen="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Options</span></a>
+</nav>
+<main>
+  <header>
+    <h1 id="title">Companions</h1>
+    <span id="net" role="status">Connecting…</span>
+  </header>
+
+  <section id="gallery">
+    <ul id="cards"></ul>
+    <p class="hint">To draw a new animal, ask Claude: <code>/companion:companion-create</code>. It will appear here.</p>
+  </section>
+
+  <section id="detail" hidden>
+    <button class="link" id="back" type="button">All companions</button>
+    <div id="open">
+      <div id="look">
+        <div id="stage"><img id="avatar" alt=""></div>
+        <div id="poses" role="group" aria-label="Poses"></div>
+        <p id="when" class="hint"></p>
+      </div>
+      <form id="form">
+        <p id="origin" class="hint"></p>
+        <label for="fName">Name<input id="fName" autocomplete="off" maxlength="60" required></label>
+        <label for="fRole">Role<input id="fRole" autocomplete="off" maxlength="200" required><small>One line, shown under the avatar.</small></label>
+        <label for="fPersona">Personality<textarea id="fPersona" rows="18" maxlength="20000" required></textarea><small>What the session is told when the companion is turned on: who it is, how it works, how it talks.</small></label>
+        <fieldset id="fPoses"><legend>When it strikes a pose</legend><div id="fWhen"></div></fieldset>
+        <div class="bar">
+          <button class="act primary" id="save" type="submit">Save</button>
+          <button class="act" id="copy" type="button">Make a copy</button>
+          <button class="act" id="remove" type="button"></button>
+          <span id="error" role="alert"></span>
+        </div>
+        <p class="hint">Turn it on in a session with <code id="command"></code></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="options" hidden>
+    <form id="settings">
+      <fieldset>
+        <legend>Where the avatar lives</legend>
+        <label class="check"><input type="radio" name="seat" id="sBackdrop" value="backdrop"> <span>Behind the conversation<small>Apps that draw no backdrop use the pane.</small></span></label>
+        <label class="check"><input type="radio" name="seat" id="sPane" value="pane"> <span>In a pane beside the chat</span></label>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="sWander"> <span>Let it wander<small>Now and then, while the session is idle, it peeks from an edge or takes a short stroll.</small></span></label>
+      <label for="sFavorite">Favorite<select id="sFavorite"></select><small>The one that comes when you name none.</small></label>
+      <p id="sNote" class="hint" role="status">Saved as you change them. A session follows them the next time you turn a companion on.</p>
+    </form>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

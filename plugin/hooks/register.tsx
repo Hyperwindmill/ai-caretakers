@@ -1,7 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Active, Mood, Walk } from '../types'
+import type { Active, AppLink, Mood, Pack, Settings, Walk } from '../types'
+import { docsIn, isAppUrl, mark, refreshNote, toPack, toSettings, verdict } from './app'
 import { STATE_POSES, currentId, currentPose, isSlug, personaSection } from './pack'
 import { backdropScene } from './scene'
 import { REST, goBack, hurryHome, isHome, setOut } from './wander'
@@ -11,27 +12,39 @@ const SCENE = 'companion'
 const GLASS = { blur: 0, opacity: 0.75 } // how much the panels veil the avatar: the text stays readable
 const TOOL = 'mcp__companion__pose'
 const ACTIVATE = 'mcp__companion__activate'
+const APP = 'mcp__companion__app'
+const PAGE = ['index.html', 'app.css', 'app.js'] // the app's own files, in the plugin's app folder
 const FLASH_MS = 8000 // how long an expressive pose or an error stays up
 
 const active = atom({ plugin: 'companion', key: 'active' } as const, null as Active | null, { shape: 'active-1' })
 const mood = atom({ plugin: 'companion', key: 'mood' } as const, { state: 'idle', flash: null } as Mood, { shape: 'mood-1' })
 const walk = atom({ plugin: 'companion', key: 'walk' } as const, REST as Walk, { shape: 'walk-1' })
 
-// The person's own companions first, then those shipped with the plugin. Their
-// folder is outside the plugin's, which an update replaces.
-async function packDir($: any, packs: string, id: string): Promise<string> {
-  const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
-  const own = `${packs || `${home}/.claude/companions`}/${id}`
-  return (await $.fs.exists(`${own}/companion.json`)) ? own : `${$.plugin.root}/companions/${id}`
+// The person's own folder: one folder per companion, app.json (which app holds
+// them) and settings.json (the app's options). It is outside the plugin's folder,
+// which an update replaces.
+async function home($: any, options: Record<string, unknown>): Promise<string> {
+  if (options.packs) return String(options.packs)
+  return `${(await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))}/.claude/companions`
 }
 
-async function load($: any, packs: string, asked: string): Promise<Active> {
-  let id = asked
-  let dir = await packDir($, packs, id)
-  if (!(await $.fs.exists(`${dir}/companion.json`))) {
-    id = currentId(asked)
-    dir = await packDir($, packs, id)
+async function readJson($: any, path: string): Promise<any> {
+  return (await $.fs.exists(path)) ? JSON.parse(String(await $.fs.read(path))) : null
+}
+const appLink = async ($: any, own: string): Promise<AppLink | null> => readJson($, `${own}/app.json`).catch(() => null)
+const chosen = async ($: any, options: Record<string, unknown>): Promise<Record<string, unknown> & Settings> =>
+  ({ ...options, ...toSettings(await readJson($, `${await home($, options)}/settings.json`).catch(() => null)) })
+
+// A companion's folder: the person's own first, then the one shipped with the
+// plugin, then the same under the name it has now.
+async function packDir($: any, own: string, asked: string): Promise<{ id: string; dir: string }> {
+  for (const id of [asked, currentId(asked)]) {
+    for (const dir of [`${own}/${id}`, `${$.plugin.root}/companions/${id}`]) if (await $.fs.exists(`${dir}/companion.json`)) return { id, dir }
   }
+  throw new Error(`no companion "${asked}"`)
+}
+
+async function readPack($: any, dir: string): Promise<Pack> {
   const meta = JSON.parse(String(await $.fs.read(`${dir}/companion.json`)))
   const svgs: Record<string, string> = {}
   for (const pose of [...STATE_POSES, ...Object.keys(meta.poses ?? {})]) {
@@ -39,7 +52,96 @@ async function load($: any, packs: string, asked: string): Promise<Active> {
     if (await $.fs.exists(file)) svgs[pose] = String(await $.fs.read(file))
   }
   if (!svgs.idle) throw new Error(`${dir}/poses/idle.svg is missing`)
-  return { id, name: String(meta.name ?? id), role: String(meta.role ?? ''), persona: String(await $.fs.read(`${dir}/persona.md`)), poses: meta.poses ?? {}, svgs }
+  return { name: String(meta.name ?? ''), role: String(meta.role ?? ''), persona: String(await $.fs.read(`${dir}/persona.md`)), poses: meta.poses ?? {}, svgs }
+}
+
+async function load($: any, own: string, asked: string): Promise<Active> {
+  const { id, dir } = await packDir($, own, asked)
+  const pack = await readPack($, dir)
+  return { ...pack, id, name: pack.name || id }
+}
+
+async function writePack($: any, dir: string, p: Pack) {
+  for (const [pose, svg] of Object.entries(p.svgs)) await $.fs.write(`${dir}/poses/${pose}.svg`, svg)
+  await $.fs.write(`${dir}/persona.md`, p.persona)
+  await $.fs.write(`${dir}/companion.json`, `${JSON.stringify({ name: p.name, role: p.role, poses: p.poses }, null, 2)}\n`)
+}
+
+async function packsIn($: any, folder: string): Promise<string[]> {
+  if (!(await $.fs.exists(folder))) return []
+  const ids: string[] = []
+  for (const { name } of await $.fs.list(folder)) if (isSlug(name) && (await $.fs.exists(`${folder}/${name}/companion.json`))) ids.push(name)
+  return ids
+}
+
+// Writes into `dir` what the app is made of: the page with the shipped
+// companions beside it, and the person's own companions as documents.
+async function prepareApp($: any, own: string, dir: string, only: string[]) {
+  const shipped: Record<string, Pack> = {}
+  for (const id of await packsIn($, `${$.plugin.root}/companions`)) shipped[id] = await readPack($, `${$.plugin.root}/companions/${id}`)
+  for (const file of PAGE) await $.fs.write(`${dir}/page/${file}`, String(await $.fs.read(`${$.plugin.root}/app/${file}`)))
+  await $.fs.write(`${dir}/page/shipped.json`, JSON.stringify(shipped))
+  const docs: string[] = []
+  for (const id of await packsIn($, own)) {
+    if (only.length && !only.includes(id)) continue
+    await $.fs.write(`${dir}/docs/companions/${id}.json`, JSON.stringify(await readPack($, `${own}/${id}`)))
+    docs.push(id)
+  }
+  return [
+    `Page files, to publish together with page/index.html as the page: ${[...PAGE, 'shipped.json'].map(f => `${dir}/page/${f}`).join(', ')}.`,
+    docs.length ? `The person's own companions, one document each: ${docs.map(id => `companions/${id} from ${dir}/docs/companions/${id}.json`).join(', ')}.` : 'The person has no companions of their own to send.',
+  ].join('\n')
+}
+
+async function filesUnder($: any, path: string): Promise<string[]> {
+  if ((await $.fs.stat(path)).kind === 'file') return [path]
+  const inside: string[] = []
+  for (const { name, isLink } of await $.fs.list(path)) if (!isLink) inside.push(...(await filesUnder($, `${path}/${name}`)))
+  return inside.filter(f => /\.jsonl?$/.test(f))
+}
+
+// Takes what was saved from the app onto this computer. A companion edited here
+// since the last time is left alone, and named, unless `take` lists it.
+async function pullApp($: any, own: string, link: AppLink, paths: string[], take: string[], drop: string[]) {
+  const news: string[] = []
+  const synced = { ...link.synced }
+  const held = new Set<string>()
+  let options: Settings | null = null
+  for (const file of (await Promise.all(paths.map(p => filesUnder($, p)))).flat()) {
+    for (const { id, data } of docsIn(file, String(await $.fs.read(file)))) {
+      if (data.app === 'ai-companions') { options = toSettings(data); continue }
+      if (!data.svgs) continue
+      held.add(id)
+      const pack = toPack(id, data)
+      if (typeof pack === 'string') { news.push(`${id}: left out, ${pack}.`); continue }
+      const here = (await $.fs.exists(`${own}/${id}/companion.json`)) ? await readPack($, `${own}/${id}`).catch(() => null) : null
+      const what = take.includes(id) ? 'take' : verdict(pack, here, synced[id])
+      if (what === 'take') {
+        await writePack($, `${own}/${id}`, pack)
+        news.push(`${id}: brought here from the app.`)
+      }
+      if (what === 'take' || what === 'same') synced[id] = mark(pack)
+      if (what === 'newer here') news.push(`${id}: changed on this computer only; the app has the older one.`)
+      if (what === 'both changed') news.push(`${id}: changed both here and in the app, so nothing was replaced.`)
+    }
+  }
+  for (const id of Object.keys(synced)) {
+    if (held.has(id) || !(await $.fs.exists(`${own}/${id}/companion.json`))) continue
+    if (drop.includes(id)) {
+      await $.fs.rename(`${own}/${id}/companion.json`, `${own}/${id}/companion.removed.json`) // the rest stays, so it can come back
+      delete synced[id]
+      news.push(`${id}: set aside on this computer.`)
+    } else if (held.size || options) news.push(`${id}: not among these files. If you saved the whole \`companions\` collection, it was deleted in the app: pull again with "drop": ["${id}"].`)
+  }
+  if (options) {
+    const text = `${JSON.stringify(options, null, 2)}\n`
+    if (!(await $.fs.exists(`${own}/settings.json`)) || String(await $.fs.read(`${own}/settings.json`)) !== text) {
+      await $.fs.write(`${own}/settings.json`, text)
+      news.push('Options: brought here from the app.')
+    }
+  }
+  await $.fs.write(`${own}/app.json`, `${JSON.stringify({ ...link, synced }, null, 2)}\n`)
+  return news
 }
 
 function offerTool($: any, a: Active) {
@@ -70,6 +172,16 @@ async function show($: any, a: Active, options: Record<string, unknown>) {
   }
   await $.ui.open({ id: PANE, title: a.name })
 }
+
+// Takes the avatar down. Clearing the theme clears whoever set it, so only when
+// it can be ours.
+async function leave($: any, was: Active | null, options: Record<string, unknown>) {
+  roaming++
+  await $.ui.close({ id: PANE })
+  if (was && options.seat !== 'pane') await $.theme.clear()
+}
+
+const isPath = (path: string) => /^(\/|[A-Za-z]:[\\/])/.test(path)
 
 // How long the avatar stays put: at home, then away.
 const atHome = () => 25000 + Math.random() * 35000
@@ -140,12 +252,30 @@ export const register: Register = (on, options) => {
       name: 'activate',
       title: 'Companion: activate',
       description: 'Turn this session into a companion (a persona with an animated avatar), or turn it off. Call it only when the companion skill says so.',
-      inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The companion\'s folder name, or "off".' } }, required: ['name'] },
+      inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The companion\'s folder name, or "off"; empty for the person\'s favorite.' } }, required: ['name'] },
+    })
+    await $.tool.register({
+      name: 'app',
+      title: 'Companion: app',
+      description: 'The local side of the companions app, an artifact holding the person\'s companions and options. Call it only when a companion skill or tool says so. "status": which app this computer uses. "prepare": write the app\'s files and the person\'s companions into the folder `dir`, to publish. "link": remember the app at `url`. "pull": take documents saved from the app at `paths` onto this computer.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['status', 'prepare', 'link', 'pull'] },
+          dir: { type: 'string', description: 'prepare: absolute path of an empty folder.' },
+          url: { type: 'string', description: 'link: the artifact\'s claude.ai link.' },
+          paths: { type: 'array', items: { type: 'string' }, description: 'pull: absolute paths of the saved files, or of their folder.' },
+          ids: { type: 'array', items: { type: 'string' }, description: 'prepare: only these companions of the person.' },
+          take: { type: 'array', items: { type: 'string' }, description: 'pull: companions the person wants replaced by the app\'s version.' },
+          drop: { type: 'array', items: { type: 'string' }, description: 'pull: companions deleted in the app, to set aside here.' },
+        },
+        required: ['action'],
+      },
     })
     const a = await read($, active) // set again after a reload or a resume
     if (a) {
       await offerTool($, a)
-      void show($, a, options) // a resume brings no theme back
+      void show($, a, await chosen($, options)) // a resume brings no theme back
     }
     return next(e)
   })
@@ -159,18 +289,53 @@ export const register: Register = (on, options) => {
       const was = await read($, active)
       await update($, active, () => null)
       await update($, walk, () => REST)
-      await $.ui.close({ id: PANE })
-      // This clears the session's theme, whoever set it: only when it can be ours.
-      if (was && options.seat !== 'pane') await $.theme.clear()
+      await leave($, was, await chosen($, options))
       return say('The companion is off: from now on answer as yourself, with no persona. Say so in one line.')
     }
-    if (!isSlug(name)) return { deny: `"${name}" is not a companion name.` }
-    const a = await load($, String(options.packs ?? ''), name)
+    const own = await home($, options)
+    const now = await chosen($, options)
+    const id = name || now.favorite
+    if (!id) return say('The person has no favorite companion: ask which one they want.')
+    if (!isSlug(id)) return { deny: `"${id}" is not a companion name.` }
+    const a = await load($, own, id)
+    const app = await appLink($, own)
     await update($, active, () => a)
     await offerTool($, a)
-    await show($, a, options)
-    return say(`${personaSection(a, TOOL)}\n\nThe companion is now active. Greet the user in character, in one line.`)
-  }).catch((_, e) => ({ deny: `The companion "${(e as unknown as { name?: string }).name}" could not be loaded: is its folder there, with companion.json, persona.md and poses/idle.svg?` }))
+    await show($, a, now)
+    return say([personaSection(a, TOOL), 'The companion is now active. Greet the user in character, in one line.', app ? refreshNote(app, APP) : ''].filter(Boolean).join('\n\n'))
+  }).catch((_, e) => ({ deny: `The companion "${(e as unknown as { name?: string }).name}" could not be loaded: is its folder there, with companion.json, persona.md and poses/idle.svg? If the person made it on another computer, the companion-app skill brings it here.` }))
+
+  on('tool.run', { tool: APP }, async ($, e) => {
+    const { action, dir = '', url = '', paths = [], ids = [], take = [], drop = [] } = e as unknown as { action: string; dir?: string; url?: string; paths?: string[]; ids?: string[]; take?: string[]; drop?: string[] }
+    const own = await home($, options)
+    const app = await appLink($, own)
+    if (action === 'status') return say(app ? `This computer uses the companions app ${app.url}.` : 'This computer knows no companions app.')
+    if (action === 'prepare') return isPath(dir) ? say(await prepareApp($, own, dir, ids)) : { deny: '`dir` must be an absolute path.' }
+    if (action === 'link') {
+      if (!isAppUrl(url)) return { deny: `"${url}" is not the link of an artifact on claude.ai.` }
+      await $.fs.write(`${own}/app.json`, `${JSON.stringify({ url, synced: app?.url === url ? app.synced : {} }, null, 2)}\n`)
+      return say(`This computer now uses the companions app ${url}.`)
+    }
+    if (action !== 'pull') return { deny: `No action "${action}".` }
+    if (!app) return { deny: 'This computer knows no companions app: link it first.' }
+    if (!paths.length || !paths.every(isPath)) return { deny: '`paths` must be absolute paths of what was saved from the app.' }
+    const before = await chosen($, options)
+    const news = await pullApp($, own, app, paths, take, drop)
+    const was = await read($, active)
+    const report = news.length ? news.join('\n') : 'Everything was already the same.'
+    if (!was) return say(report)
+    const now = await chosen($, options)
+    if (now.seat !== before.seat || now.wander !== before.wander) {
+      await leave($, was, before)
+      await update($, walk, () => REST)
+      await show($, was, now)
+    }
+    const a = await load($, own, was.id).catch(() => was)
+    if (JSON.stringify(a) === JSON.stringify(was)) return say(report)
+    await update($, active, () => a)
+    await offerTool($, a)
+    return say(`${report}\n\nThe active companion changed. From now on this is who you are:\n\n${personaSection(a, TOOL)}`)
+  }).catch((_, e) => ({ deny: `The companions app: "${(e as unknown as { action?: string }).action}" could not be done. Are the paths right?` }))
 
   // Looked at before each prompt, so the turn it opens has the persona, and at
   // each tool call, for a compaction inside a turn. The security plugin passes a

@@ -209,3 +209,37 @@ is in English; a companion still talks to people in their language.
 The old names still activate the renamed two. A session where one was already
 active keeps it: the session's state holds the whole pack. A cat that tests
 and an elephant that writes the docs wait for later.
+
+## The companions app (built 2026-12-26, not yet seen in the desktop app)
+
+One private artifact is both the interface and the store: a page (`plugin/app/`)
+with a gallery, an editor and the options, over the artifact's database.
+
+- **The database is the master copy; each computer has a local one**, in
+  `~/.claude/companions`: a folder per companion, `settings.json` (the options,
+  which win over the plugin's own) and `app.json` (which app, and a mark of each
+  companion as it was when the two sides last agreed). The avatar never waits on
+  the network.
+- **The page is only shell.** The shipped companions are in `shipped.json`,
+  written beside it by the `app` tool's `prepare`; the person's are documents. A
+  plugin update publishes the page again and leaves the database alone.
+- **The mod does not call the artifact tools; Claude does.** The built-in
+  security plugin may answer a mod's direct call with a refusal, by its
+  documentation (not tried). So the skill, or the note `activate` returns,
+  has Claude save the collections to files, and the mod's `app` tool reads
+  them. Drawings never pass through the conversation. The price: the seat used
+  at activation is the last one pulled, corrected a moment later by the pull.
+- **Nobody's work is overwritten.** Changed on one side only, that side wins;
+  changed on both, the person is asked; deleted in the app, the local one is set
+  aside (`companion.removed.json`), not erased.
+- **A new computer** knows no app: the `companion-app` skill looks among the
+  person's own artifacts, checks that `settings/main` says `ai-companions`, asks
+  if there are several, then links and pulls.
+- Documents are checked before they are written: ids and pose names are slugs, a
+  drawing has no script and stays under the size limit, unknown options are
+  dropped. Someone else's companion is shown whole and confirmed first.
+- Seen running with a real artifact and headless sessions on a computer without
+  companions: one kept in the app arrived and activated, and options changed in
+  the database (pane, favorite) held at the next activation. Artifact calls were
+  made by the developing session; headless ones have no artifact tools, so the
+  skill has not yet been run whole by one session.
