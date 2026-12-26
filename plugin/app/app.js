@@ -57,6 +57,7 @@ function fill() {
   $('fName').value = c.name;
   $('fRole').value = c.role;
   $('fPersona').value = c.persona;
+  $('fWorkspace').checked = c.workspace === true;
   $('fWhen').replaceChildren(...Object.entries(c.poses).map(([name, when]) => {
     const input = node('input', { id: `when-${name}`, value: when, maxLength: 300, autocomplete: 'off' });
     input.dataset.pose = name;
@@ -115,7 +116,7 @@ function edited() {
   const c = find(open);
   const poses = { ...c.poses };
   for (const input of $('fWhen').querySelectorAll('input')) poses[input.dataset.pose] = input.value.trim();
-  return { name: $('fName').value.trim(), role: $('fRole').value.trim(), persona: $('fPersona').value.trim() + '\n', poses, svgs: c.svgs, updatedAt: new Date().toISOString() };
+  return { name: $('fName').value.trim(), role: $('fRole').value.trim(), persona: $('fPersona').value.trim() + '\n', poses, svgs: c.svgs, ...($('fWorkspace').checked ? { workspace: true } : {}), updatedAt: new Date().toISOString() };
 }
 
 async function store(work, where) {
@@ -164,7 +165,7 @@ async function start(kept) {
   shipped = await fetch('shipped.json').then((r) => r.json()).catch(() => ({}));
   draw();
   if (kept && kept.open === open && kept.values) { // what was being typed when a new version loaded
-    for (const [id, value] of Object.entries(kept.values)) if ($(id)) $(id).value = value;
+    for (const [id, value] of Object.entries(kept.values)) if ($(id)) $(id)[$(id).type === 'checkbox' ? 'checked' : 'value'] = value;
     dirty = true;
   }
   const slow = setTimeout(() => { $('net').textContent = 'Your companions cannot be reached yet.'; }, 10000);
@@ -189,5 +190,5 @@ async function start(kept) {
 }
 
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ open, values: dirty ? Object.fromEntries([...$('form').querySelectorAll('input, textarea')].map((n) => [n.id, n.value])) : null }));
+hot?.snapshot?.(() => ({ open, values: dirty ? Object.fromEntries([...$('form').querySelectorAll('input, textarea')].map((n) => [n.id, n.type === 'checkbox' ? n.checked : n.value])) : null }));
 if (hot?.ready) hot.ready(start); else void start(hot?.data);

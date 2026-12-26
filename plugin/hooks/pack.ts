@@ -20,12 +20,21 @@ export function currentPose(mood: Mood, svgs: Record<string, string>, now: numbe
   return { pose: wanted in svgs ? wanted : 'idle', line: flash?.line ?? '' }
 }
 
+// What the companion knows of its workspace. How it uses it is for the person to
+// say, in the personality.
+export function workspaceNote({ workspace, folder }: Pick<Active, 'workspace' | 'folder'>): string {
+  if (folder?.isThere) return `Your workspace is the folder ${folder.path}, on this computer. A file named above without a full path is in it. Use the folder as your personality says: if it has you read something at the start, read it before you greet. If it says nothing about the folder, only know that it is there.`
+  if (folder) return `Your workspace should be the folder ${folder.path}, but it is not there now. Go on without it, and never guess what its files say.`
+  return workspace ? 'You count on a workspace, a folder of your own, but none is set on this computer. Go on without it, and never guess what its files say.' : ''
+}
+
 export function personaSection(a: Active, tool: string): string {
   const poses = Object.entries(a.poses).filter(([pose]) => pose in a.svgs)
   return [
     `# Companion: ${a.name}`,
     `For this whole session you are ${a.name}. Role: ${a.role}.`,
     a.persona.trim(),
+    workspaceNote(a),
     'Your avatar is drawn in the window. It shows by itself when you are working, waiting on the user, idle, or hit an error: never set those.',
     poses.length
       ? `Call the ${tool} tool for an expressive moment, with a short line in your voice if you like. Poses:\n${poses.map(([pose, when]) => `- ${pose}: ${when}`).join('\n')}`
