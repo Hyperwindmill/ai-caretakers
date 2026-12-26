@@ -22,7 +22,7 @@ export function personaSection(a: Active, tool: string): string {
     `# Companion: ${a.name}`,
     `For this whole session you are ${a.name}. Role: ${a.role}.`,
     a.persona.trim(),
-    'Your avatar is drawn beside the chat. It shows by itself when you are working, waiting on the user, idle, or hit an error: never set those.',
+    'Your avatar is drawn in the window. It shows by itself when you are working, waiting on the user, idle, or hit an error: never set those.',
     poses.length
       ? `Call the ${tool} tool for an expressive moment, with a short line in your voice if you like. Poses:\n${poses.map(([pose, when]) => `- ${pose}: ${when}`).join('\n')}`
       : '',

@@ -3,8 +3,11 @@ import type { Register } from 'claude-code'
 
 import type { Active, Mood } from '../types'
 import { STATE_POSES, currentPose, isSlug, personaSection } from './pack'
+import { backdropScene } from './scene'
 
 const PANE = 'companion'
+const SCENE = 'companion'
+const GLASS = { blur: 0, opacity: 0.75 } // how much the panels veil the avatar: the text stays readable
 const TOOL = 'mcp__companion__pose'
 const ACTIVATE = 'mcp__companion__activate'
 const FLASH_MS = 8000 // how long an expressive pose or an error stays up
@@ -28,12 +31,12 @@ function offerTool($: any, a: Active) {
   return $.tool.register({
     name: 'pose',
     title: `${a.name}: pose`,
-    description: `Show an expressive pose on the avatar of ${a.name}, the companion beside the chat, for a few seconds.`,
+    description: `Show an expressive pose on the avatar of ${a.name}, the active companion, for a few seconds.`,
     inputSchema: {
       type: 'object',
       properties: {
         pose: { type: 'string', enum: Object.keys(a.poses).filter(pose => pose in a.svgs) },
-        line: { type: 'string', maxLength: 80, description: 'A short line in the companion\'s voice, shown under the avatar.' },
+        line: { type: 'string', maxLength: 80, description: 'A short line in the companion\'s voice, shown beside the avatar.' },
       },
       required: ['pose'],
     },
@@ -41,6 +44,13 @@ function offerTool($: any, a: Active) {
     isReadOnly: true,
     isConcurrencySafe: true,
   })
+}
+
+// Seats the avatar: behind the conversation, or in the pane where the person
+// chose it or where no attached app draws a backdrop (a terminal, say).
+async function show($: any, a: Active, seat: unknown) {
+  if (seat !== 'pane' && (await $.theme.set({ backdrop: { scene: SCENE, glass: GLASS } })).isDrawn) return
+  await $.ui.open({ id: PANE, title: a.name })
 }
 
 function say(text: string) {
@@ -59,13 +69,13 @@ export const register: Register = (on, options) => {
     await $.tool.register({
       name: 'activate',
       title: 'Companion: activate',
-      description: 'Turn this session into a companion (a persona with an avatar beside the chat), or turn it off. Call it only when the companion skill says so.',
+      description: 'Turn this session into a companion (a persona with an animated avatar), or turn it off. Call it only when the companion skill says so.',
       inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'The companion\'s folder name, or "off".' } }, required: ['name'] },
     })
     const a = await read($, active) // set again after a reload or a resume
     if (a) {
       await offerTool($, a)
-      void $.ui.open({ id: PANE, title: a.name })
+      void show($, a, options.seat) // a resume brings no theme back
     }
     return next(e)
   })
@@ -76,15 +86,18 @@ export const register: Register = (on, options) => {
   on('tool.run', { tool: ACTIVATE }, async ($, e) => {
     const name = String((e as unknown as { name?: string }).name ?? '').trim().toLowerCase()
     if (name === 'off') {
+      const was = await read($, active)
       await update($, active, () => null)
       await $.ui.close({ id: PANE })
+      // This clears the session's theme, whoever set it: only when it can be ours.
+      if (was && options.seat !== 'pane') await $.theme.clear()
       return say('The companion is off: from now on answer as yourself, with no persona. Say so in one line.')
     }
     if (!isSlug(name)) return { deny: `"${name}" is not a companion name.` }
     const a = await load($, String(options.packs ?? ''), name)
     await update($, active, () => a)
     await offerTool($, a)
-    await $.ui.open({ id: PANE, title: a.name })
+    await show($, a, options.seat)
     // ponytail: the persona lives in the conversation, so a compaction can thin it; re-send it after one if that shows.
     return say(`${personaSection(a, TOOL)}\n\nThe companion is now active. Greet the user in character, in one line.`)
   }).catch((_, e) => ({ deny: `The companion "${(e as unknown as { name?: string }).name}" could not be loaded: is its folder there, with companion.json, persona.md and poses/idle.svg?` }))
@@ -110,6 +123,15 @@ export const register: Register = (on, options) => {
     await flash($, pose, String(line ?? '').slice(0, 80))
     return say(`Avatar shows ${pose}.`)
   }).catch(() => ({ deny: 'The avatar could not change pose.' }))
+
+  on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
+    if (e.props.plugin !== $.plugin.name || e.props.scene !== SCENE) return next(e)
+    const a = await read($, active)
+    const els = $.ui.resolve(e)
+    if (!a || !('Svg' in els)) return next(e)
+    const { pose, line } = currentPose(await read($, mood), a.svgs, Date.now())
+    return <els.Svg source={backdropScene(a.svgs[pose]!, line)} alt={`${a.name}: ${pose}`} />
+  })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const els = $.ui.resolve(e)
