@@ -1,0 +1,82 @@
+# AI Caretakers
+
+Companions for Claude Code: small animated animals, each with a job and a
+personality. Turn one on and the session takes on its role and voice, while its
+avatar lives behind the conversation and shows what the session is doing.
+
+| | Companion | Job |
+| --- | --- | --- |
+| <img src="plugin/companions/hoot/poses/idle.svg" width="110" alt="Hoot, an owl"> | **Hoot**, the owl | Plans the work: the goal, the steps, the risks |
+| <img src="plugin/companions/chip/poses/idle.svg" width="110" alt="Chip, a beaver in a hard hat"> | **Chip**, the beaver | Builds it, one log at a time |
+| <img src="plugin/companions/scout/poses/idle.svg" width="110" alt="Scout, a hound"> | **Scout**, the hound | Tracks bugs down to their cause |
+| <img src="plugin/companions/quibble/poses/idle.svg" width="110" alt="Quibble, a hedgehog with a monocle"> | **Quibble**, the hedgehog | Reviews the code and lets nothing slide |
+| <img src="plugin/companions/scratch/poses/idle.svg" width="110" alt="Scratch, a cat with a beanie and headphones"> | **Scratch**, the alley cat | Spars with people who make music |
+
+They talk to you in your language. The character stays in the tone: it is told
+to keep out of your code and commits.
+
+## Install
+
+In a terminal, with [Claude Code](https://code.claude.com/docs) installed:
+
+```bash
+claude plugin install companion --marketplace Hyperwindmill/ai-caretakers
+```
+
+Then open a new local session, in the Code tab of the Claude desktop app or in
+the terminal. The avatar lives behind the conversation in the desktop app; where
+that cannot be drawn, it gets a pane of its own.
+
+To update:
+
+```bash
+claude plugin marketplace update ai-caretakers
+claude plugin update companion@ai-caretakers
+```
+
+## Use
+
+| Command | What it does |
+| --- | --- |
+| `/companion:companion hoot` | Turns on Hoot; any other name works the same way |
+| `/companion:companion` | Turns on your favorite, or asks which one you want |
+| `/companion:companion off` | Turns the companion off |
+| `/companion:companion-create` | Makes a new companion with you: its job, its voice and its drawings |
+| `/companion:companion-app` | Sets up your companions app |
+
+The **companions app** is a private page in your Claude account, an artifact. You
+edit your companions and options there, and find them again on your other
+computers. It is optional: without it, everything stays on your computer.
+
+A companion can also have a **workspace**, a folder of its own with files its
+personality tells it to read. Ask Claude to set one; you name the folder once on
+each computer.
+
+## Options
+
+Run `/plugin configure companion@ai-caretakers` in Claude Code.
+
+- **Where the avatar lives**: behind the conversation (default), or in a pane
+  beside the chat.
+- **Let the avatar wander**: while the session is idle it now and then peeks from
+  an edge or takes a short stroll. On by default.
+- **Your companions folder**: `~/.claude/companions`, unless you choose another.
+
+## Someone else's companion
+
+A companion's personality is text your session follows. Read it before you turn
+on one that somebody gave you.
+
+## Development
+
+The plugin is in [`plugin/`](plugin/), and the reasons behind it are in the
+[design notes](docs/companion-design.md).
+
+```bash
+claude plugin test plugin
+claude plugin validate plugin
+```
+
+## License
+
+[MIT](LICENSE)

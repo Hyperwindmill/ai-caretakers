@@ -1,6 +1,6 @@
 # AI companions for Claude sessions: design
 
-Date: 2026-12-26. Status: approved; slice 1 built.
+Date: 2026-12-26. Status: built, up to the workspace.
 
 ## Intent
 
@@ -21,7 +21,7 @@ its own.
 ## Non-goals (this round)
 
 - Per-companion memory (the workspace leaves room for it).
-- Buttons that hand work to caretaker or to other sessions.
+- Buttons that hand work to other sessions.
 - A pet roaming the desktop outside the Claude window (GNOME Wayland ignores
   window positions).
 
@@ -99,8 +99,8 @@ character in every pose, and it was activated in a live session.
    trigger `eureka`.
 2. `companion-create`: make a second, real companion in chat without touching
    the mod.
-3. Later, each its own decision: memory workspace, bridge to caretaker and
-   other sessions, a mini avatar above the prompt.
+3. Later, each its own decision: memory workspace, a mini avatar above the
+   prompt.
 
 ## Left to the builder
 
@@ -108,7 +108,7 @@ Timings, pane layout, wording of the injected section, test shape.
 
 ## Direction: where the avatar lives (decided 2026-12-26)
 
-Decided by Daniele after two throwaway spikes he looked at in a live session.
+Decided after two throwaway spikes seen in a live session.
 
 - **The window backdrop is the main stage.** The avatar lives behind the
   conversation and the backdrop becomes whatever we want: the companion can
@@ -146,7 +146,7 @@ What the spikes and the API reading established:
 Next, in order: a backdrop seat in the real plugin driven by the same state
 and poses as the pane; the random wander with peeking; then the options.
 
-## Backdrop seat (built 2026-12-26, not yet seen in the desktop app)
+## Backdrop seat (built 2026-12-26)
 
 - `hooks/scene.ts` composes the window's SVG: the pose in the bottom right
   corner, above the message box, and the `pose` tool's line in a bubble. It
@@ -261,8 +261,7 @@ with a gallery, an editor and the options, over the artifact's database.
 ## A companion's workspace (built 2026-12-26, not yet seen in the desktop app)
 
 A folder of the companion's own, for files its personality links to. It is not
-the folder the session works in, and it belongs to the standalone version only:
-Caretaker's agents already have theirs.
+the folder the session works in.
 
 - **The wish travels, the folder does not.** `workspace: true` is part of the
   companion, so it goes through the app. Which folder it is stays in
@@ -279,4 +278,4 @@ Caretaker's agents already have theirs.
   folder.
 - Seen running in headless sessions: with no folder it warned; given one, it
   read the linked file and followed it; a new session did so by itself.
-- Memory is not built. The proposal is in the roadmap.
+- Memory is not built.
