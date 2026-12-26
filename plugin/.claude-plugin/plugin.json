@@ -4,6 +4,17 @@
   "description": "A companion beside the chat: a persona with a role and an animated avatar that shows what the session is doing.",
   "types": "./types/index.d.ts",
   "userConfig": {
+    "seat": {
+      "type": "string",
+      "title": "Where the avatar lives",
+      "description": "backdrop: behind the conversation (apps that draw no backdrop use the pane). pane: in a panel beside the chat.",
+      "options": [
+        "backdrop",
+        "pane"
+      ],
+      "default": "backdrop",
+      "required": false
+    },
     "packs": {
       "type": "string",
       "title": "Companions folder",

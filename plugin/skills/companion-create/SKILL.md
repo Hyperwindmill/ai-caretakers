@@ -51,7 +51,7 @@ Draw an original character: never someone else's copyrighted one.
 - Big shapes and thick lines: the avatar is seen about 200 px wide, on light and dark backgrounds.
 - Keep the character inside x 20-180, y 30-180; props and marks may use the corners.
 
-Each SVG has `xmlns`, a `<title>`, animation in CSS or SMIL that loops, no script, no external reference, and stays far under 131072 characters.
+Each SVG has `xmlns`, a `<title>`, animation in CSS or SMIL that loops, no script, no external reference, and stays far under 131072 characters. The window backdrop refuses a pose with an embedded picture or font, a `data:` URL, a DOCTYPE or CDATA, a backslash in `<style>`, or a character reference other than `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&apos;`: use none of them.
 
 ## 4. Check, then preview
 

@@ -143,3 +143,17 @@ What the spikes and the API reading established:
 Next, in order: a backdrop seat in the real plugin driven by the same state
 and poses as the pane; the random wander with peeking; then the options.
 
+## Backdrop seat (built 2026-12-26, not yet seen in the desktop app)
+
+- `hooks/scene.ts` composes the window's SVG: the pose in the bottom right
+  corner, above the message box, and the `pose` tool's line in a bubble. It
+  knows nothing of the mod, like `pack.ts`.
+- The avatar has one seat at a time, since an open pane covers that corner.
+  The `seat` option picks it: `backdrop` (the default) or `pane`. Where no
+  attached app draws a backdrop, the pane opens.
+- Turning the companion off clears the session's theme, whoever set it: the
+  mod API has one theme and no way to ask whose it is.
+- The engine refuses a scene that embeds anything, so a pose must be plain
+  vector. All eleven poses of the two packs pass its check.
+- On a phone the scene is small and the message box covers most of it.
+
