@@ -1,6 +1,7 @@
 {
   "name": "ai-caretakers",
   "owner": { "name": "Daniele Traverso" },
+  "description": "Animated companions for Claude Code, each with a job and a personality.",
   "plugins": [
     { "name": "companion", "source": "./plugin", "description": "A companion beside the chat: a persona with a role and an animated avatar that shows what the session is doing." }
   ]
