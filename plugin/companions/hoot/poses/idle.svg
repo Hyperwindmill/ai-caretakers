@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img"><title>Gufo, a riposo</title><style>.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img"><title>Hoot, at rest</title><style>.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
 .b{transform-origin:100px 178px;animation:br 3.2s ease-in-out infinite}
 @keyframes br{50%{transform:scale(1.02,.975)}}

@@ -193,3 +193,19 @@ and poses as the pane; the random wander with peeking; then the options.
   the hand-over between moves is within a tenth of a unit.
 - The resting place is in the markup, for apps that take the animation out.
 - The `wander` option turns it off.
+
+## The starting set (2026-12-26)
+
+The animal's natural quality suggests the job, and everything the plugin ships
+is in English; a companion still talks to people in their language.
+
+| Companion | Animal | Job | Expressive poses |
+| --- | --- | --- | --- |
+| `hoot` (was `gufo`) | owl | planner | `plan`, `eureka` |
+| `chip` | beaver | builder | `built`, `timber` |
+| `scout` | hound | debugger | `trail`, `gotcha` |
+| `quibble` (was `puntiglio`) | hedgehog | reviewer | `outrage`, `approved` |
+
+The old names still activate the renamed two. A session where one was already
+active keeps it: the session's state holds the whole pack. A cat that tests
+and an elephant that writes the docs wait for later.

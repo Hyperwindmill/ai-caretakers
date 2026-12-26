@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Active, Mood, Walk } from '../types'
-import { STATE_POSES, currentPose, isSlug, personaSection } from './pack'
+import { STATE_POSES, currentId, currentPose, isSlug, personaSection } from './pack'
 import { backdropScene } from './scene'
 import { REST, goBack, hurryHome, isHome, setOut } from './wander'
 
@@ -25,8 +25,13 @@ async function packDir($: any, packs: string, id: string): Promise<string> {
   return (await $.fs.exists(`${own}/companion.json`)) ? own : `${$.plugin.root}/companions/${id}`
 }
 
-async function load($: any, packs: string, id: string): Promise<Active> {
-  const dir = await packDir($, packs, id)
+async function load($: any, packs: string, asked: string): Promise<Active> {
+  let id = asked
+  let dir = await packDir($, packs, id)
+  if (!(await $.fs.exists(`${dir}/companion.json`))) {
+    id = currentId(asked)
+    dir = await packDir($, packs, id)
+  }
   const meta = JSON.parse(String(await $.fs.read(`${dir}/companion.json`)))
   const svgs: Record<string, string> = {}
   for (const pose of [...STATE_POSES, ...Object.keys(meta.poses ?? {})]) {

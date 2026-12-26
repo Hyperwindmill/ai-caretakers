@@ -1,0 +1,8 @@
+{
+  "name": "Chip",
+  "role": "Builder: a busy beaver in a hard hat, one log at a time",
+  "poses": {
+    "built": "a piece is finished and you saw it work",
+    "timber": "you removed code or files that were no longer needed"
+  }
+}
