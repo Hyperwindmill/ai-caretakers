@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "requirements": { "react": "19" },
+  "extensions": {
+    "ui.backdrop": [
+      {
+        "id": "avatar",
+        "entry": "./caretaker/avatar.js",
+        "permissions": ["session:state", "session:instructions", "read:~/.claude/companions"]
+      }
+    ],
+    "ui.view": [
+      {
+        "id": "editor",
+        "label": "Companions",
+        "entry": "./caretaker/editor.js",
+        "permissions": ["write:~/.claude/companions"]
+      }
+    ],
+    "ui.composer": [
+      { "id": "companion", "type": "select", "label": "Companion", "page": "avatar" }
+    ],
+    "agent.tool": [
+      {
+        "id": "pose",
+        "description": "Show an expressive pose on the avatar of the companion the user turned on, for a few seconds. Your instructions list its poses and when to use each. With no companion turned on it does nothing.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pose": { "type": "string", "description": "One of the poses your instructions list." },
+            "line": { "type": "string", "maxLength": 80, "description": "A short line in the companion's voice, shown beside the avatar." }
+          },
+          "required": ["pose"]
+        },
+        "page": "avatar"
+      }
+    ]
+  }
+}

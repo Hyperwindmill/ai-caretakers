@@ -1,6 +1,6 @@
 # AI companions for Claude sessions: design
 
-Date: 2026-12-26. Status: built, up to the workspace.
+Date: 2026-12-26. Status: built, up to the caretaker extension.
 
 ## Intent
 
@@ -317,3 +317,29 @@ own: a `Select` in `AbovePrompt`, on every surface that draws one.
   short one ("Planner: ...").
 - Seen running in a real terminal session: on, from one to another, off, and a pick
   made just before closing, told after the session was opened again.
+
+## In caretaker (built 2026-12-28, seen running in its web GUI)
+
+The plugin is also an extension of caretaker: `.caretaker-plugin/extensions.json`,
+and two pages in `caretaker/src`, compiled to `caretaker/*.js`. `register.tsx` is
+Claude Code's alone; the scene, the walks, the persona text and the menu labels are
+shared.
+
+- **One folder.** Both read and write `~/.claude/companions`, so there is nothing to
+  keep in step. The pages read it again whenever caretaker says it may have changed.
+- **The persona goes with every message**, as system prompt, so none of what the
+  Claude Code side does about switches and compaction is needed.
+- The agent may have no pose tool, so the persona says "if you have it".
+- **The workspace is not supported here yet**, an open question: it is the companion's
+  own folder, not the agent's working directory, and a page may read only the folders
+  its plugin declares. `workspace` in `companion.json` is kept when the page saves.
+- `wander` in `settings.json` (from the companions app) counts here too; the plugin's
+  own options, `seat`, `packs` and the spot do not reach caretaker.
+- The backdrop covers only the messages, so it is often narrower than the scene's
+  1200 pixels: there the avatar is faint, as in a narrow Claude window.
+- The scene is an `<img>`: a drawing's styles stay inside it.
+- **A save never covers a change made elsewhere.** The page keeps only the fields the
+  person changed. When the files moved on, reloading takes them in under those fields;
+  a field changed on both sides shows both texts, and the person picks.
+- A page cannot list the plugin's own folder: `build.mjs` puts the names of the
+  shipped companions in the compiled file. Build again after adding one.

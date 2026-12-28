@@ -25,6 +25,12 @@ test('the persona lists only the expressive poses the pack draws', async () => {
   expect(text.includes('dance')).toBe(false)
 })
 
+test('where the session may have no pose tool, the persona says so', async () => {
+  const hoot = { id: 'hoot', name: 'Hoot', role: 'owl', persona: 'Be brief.', poses: { eureka: 'an idea' }, svgs: { idle: 'i', eureka: 'e' } }
+  expect(personaSection(hoot, 'pose').includes('\n\nCall the pose tool for an expressive moment')).toBe(true)
+  expect(personaSection(hoot, 'pose', false).includes('\n\nIf you have the pose tool, use it for an expressive moment')).toBe(true)
+})
+
 test('a renamed companion still answers to its old name', async () => {
   expect([currentId('gufo'), currentId('puntiglio'), currentId('scout'), currentId('constructor')]).toEqual(['hoot', 'quibble', 'scout', 'constructor'])
 })
