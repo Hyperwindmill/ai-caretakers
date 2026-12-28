@@ -14,6 +14,7 @@ If no name was given, call it with an empty name: the person's favorite comes. I
 - `scout`: the hound, tracks bugs down
 - `quibble`: the hedgehog, reviews the code
 - `scratch`: the alley cat, sparring partner for people who make music
+- `chief`: the tiger, chief of staff: keeps the whole picture and says what comes first
 
 If the person has a companion that is not on this computer, or wants to change companions or options in a page, use the `companion-app` skill.
 

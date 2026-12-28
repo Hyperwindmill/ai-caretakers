@@ -11,6 +11,7 @@ avatar lives behind the conversation and shows what the session is doing.
 | <img src="plugin/companions/scout/poses/idle.svg" width="110" alt="Scout, a hound"> | **Scout**, the hound | Tracks bugs down to their cause |
 | <img src="plugin/companions/quibble/poses/idle.svg" width="110" alt="Quibble, a hedgehog with a monocle"> | **Quibble**, the hedgehog | Reviews the code and lets nothing slide |
 | <img src="plugin/companions/scratch/poses/idle.svg" width="110" alt="Scratch, a cat with a beanie and headphones"> | **Scratch**, the alley cat | Spars with people who make music |
+| <img src="plugin/companions/chief/poses/idle.svg" width="110" alt="Chief, a tiger in a pinstripe suit"> | **Chief**, the tiger | Keeps the whole picture and says what comes first |
 
 They talk to you in your language. The character stays in the tone: it is told
 to keep out of your code and commits.
