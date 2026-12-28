@@ -257,7 +257,7 @@ export default function Editor() {
           <p className="muted">Choose who is with you from the Companion menu above the message box.</p>
           <h2>Yours</h2>
           {error ? <p className="bad" role="alert">{error}</p> : null}
-          {own?.length ? cards(own) : own ? <p className="muted">None yet. Make one in Claude Code with <code>/companion:companion-create</code>: it will show up here.</p> : null}
+          {own?.length ? cards(own) : own ? <p className="muted">None yet. Ask an agent that has this plugin to make one with its <code>companion-create</code> skill: it will show up here.</p> : null}
           <h2>With the plugin</h2>
           {cards(shipped)}
         </>

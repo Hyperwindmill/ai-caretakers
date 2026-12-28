@@ -363,9 +363,9 @@ function Editor() {
       /* @__PURE__ */ jsx("h2", { children: "Yours" }),
       error ? /* @__PURE__ */ jsx("p", { className: "bad", role: "alert", children: error }) : null,
       own?.length ? cards(own) : own ? /* @__PURE__ */ jsxs("p", { className: "muted", children: [
-        "None yet. Make one in Claude Code with ",
-        /* @__PURE__ */ jsx("code", { children: "/companion:companion-create" }),
-        ": it will show up here."
+        "None yet. Ask an agent that has this plugin to make one with its ",
+        /* @__PURE__ */ jsx("code", { children: "companion-create" }),
+        " skill: it will show up here."
       ] }) : null,
       /* @__PURE__ */ jsx("h2", { children: "With the plugin" }),
       cards(shipped)

@@ -117,8 +117,12 @@ gives the agent the personality with each message.
 
 Your own companions are the same ones: both read `~/.claude/companions`. The
 **Companions** page, in caretaker's menu, changes their name, role, personality and
-when they use each pose. To make a new one, use `/companion:companion-create` in
-Claude Code.
+when they use each pose.
+
+To make a new one, ask a native agent to create a companion. Give that agent this
+plugin and the `bash` tool; without `bash` it can still do it if its working
+directory is `~/.claude/companions`, but nothing checks the drawings. A Claude Code
+agent does it as in Claude Code, where the plugin has to be installed too.
 
 The poses an agent chooses need the pose tool. Claude Code and ACP agents have it
 as soon as the plugin is on (ACP ones from their next conversation). For a native

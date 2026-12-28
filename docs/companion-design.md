@@ -343,3 +343,7 @@ shared.
   a field changed on both sides shows both texts, and the person picks.
 - A page cannot list the plugin's own folder: `build.mjs` puts the names of the
   shipped companions in the compiled file. Build again after adding one.
+- **Making a companion there** is the same skill, with a section for caretaker, which
+  hands an agent the text of `SKILL.md` as it is: no plugin path, no arguments, no
+  other file. A native agent's file tools stop at its working directory, so it needs
+  `bash`, or the companions folder as its working directory.
