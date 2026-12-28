@@ -4,7 +4,8 @@
   <img src="docs/images/the-team.webp" width="640" alt="A group selfie of the six companions: Hoot the owl, Chip the beaver, Chief the tiger, Scratch the cat, Scout the hound and Quibble the hedgehog, under a banner that says The Team!">
 </p>
 
-Companions for Claude Code: small animated animals, each with a job and a
+Companions for Claude Code and
+[caretaker](https://github.com/Hyperwindmill/caretaker-cli): small animated animals, each with a job and a
 personality. Turn one on and the session takes on its role and voice, while its
 avatar shows what the session is doing.
 
@@ -103,9 +104,32 @@ In the desktop app, click an empty spot of the window beside the chat and the
 avatar moves there and stays, for example clear of an open sidebar. Ask Claude to
 put it back in its corner.
 
+## In caretaker
+
+The same companions live in caretaker's web GUI and desktop app, as an extension:
+
+1. In **Settings → Plugins**, add this repository as a source.
+2. Turn on the plugin's switch, read what it will be able to do, and confirm.
+
+The **Companion** menu is above the message box, as in Claude Code, and the avatar
+lives behind the messages. caretaker keeps the choice with the conversation and
+gives the agent the personality with each message.
+
+Your own companions are the same ones: both read `~/.claude/companions`. The
+**Companions** page, in caretaker's menu, changes their name, role, personality and
+when they use each pose. To make a new one, use `/companion:companion-create` in
+Claude Code.
+
+The poses an agent chooses need the pose tool. Claude Code and ACP agents have it
+as soon as the plugin is on (ACP ones from their next conversation). For a native
+agent, choose `ext__companion__pose` among the agent's tools.
+
+What stays in Claude Code: the workspace, moving the avatar with a click, and the
+commands.
+
 ## Options
 
-Run `/plugin configure companion@ai-caretakers` in Claude Code.
+In Claude Code, run `/plugin configure companion@ai-caretakers`.
 
 - **Where the avatar lives**: behind the conversation where that can be drawn
   (default), or always in a panel of its own.
@@ -126,6 +150,15 @@ The plugin is in [`plugin/`](plugin/), and the reasons behind it are in the
 ```bash
 claude plugin test plugin
 claude plugin validate plugin
+```
+
+caretaker does not build plugins, so the pages it loads, `plugin/caretaker/*.js`,
+are committed. After a change to `plugin/caretaker/src`, to the `plugin/hooks` files
+it uses, or to the list of companions:
+
+```bash
+npm install
+npm run build
 ```
 
 ## License

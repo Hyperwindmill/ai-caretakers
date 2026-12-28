@@ -36,7 +36,8 @@ export function workspaceNote({ workspace, folder }: Pick<Active, 'workspace' | 
   return workspace ? 'You count on a workspace, a folder of your own, but none is set on this computer. Go on without it, and never guess what its files say.' : ''
 }
 
-export function personaSection(a: Active, tool: string): string {
+// `isSure`: the session has the tool. Not every agent in caretaker does.
+export function personaSection(a: Active, tool: string, isSure = true): string {
   const poses = Object.entries(a.poses).filter(([pose]) => pose in a.svgs)
   return [
     `# Companion: ${a.name}`,
@@ -45,7 +46,7 @@ export function personaSection(a: Active, tool: string): string {
     workspaceNote(a),
     'Your avatar is drawn in the window. It shows by itself when you are working, waiting on the user, idle, or hit an error: never set those.',
     poses.length
-      ? `Call the ${tool} tool for an expressive moment, with a short line in your voice if you like. Poses:\n${poses.map(([pose, when]) => `- ${pose}: ${when}`).join('\n')}`
+      ? `${isSure ? `Call the ${tool} tool` : `If you have the ${tool} tool, use it`} for an expressive moment, with a short line in your voice if you like. Poses:\n${poses.map(([pose, when]) => `- ${pose}: ${when}`).join('\n')}`
       : '',
   ].filter(Boolean).join('\n\n')
 }

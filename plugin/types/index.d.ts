@@ -9,7 +9,7 @@ export type Active = {
   folder?: { path: string; isThere: boolean } // that folder on this computer
 }
 export type Flash = { pose: string; line: string; until: number } // epoch ms
-export type Mood = { state: 'idle' | 'working' | 'waiting'; flash: Flash | null }
+export type Mood = { state: 'idle' | 'working' | 'waiting' | 'error'; flash: Flash | null } // error: in caretaker, whose sessions can end in one
 export type Point = readonly [right: number, down: number, lean: number] // from the avatar's corner; lean in degrees
 export type Walk = { path: Point[]; start: number; ms: number } // start: epoch ms; it stays at the last point
 export type Spot = { x: number; y: number } // where in the window the person put the avatar: its middle, 0 to 1 from the top left
