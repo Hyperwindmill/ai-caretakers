@@ -36,6 +36,12 @@ claude plugin update companion@ai-caretakers
 
 ## Use
 
+Above the message box, the **Companion** menu lists every companion, yours
+included. Pick one and the avatar changes at once; the session takes on the
+character with your next message. **Off** turns it off.
+
+The commands do the same, and more:
+
 | Command | What it does |
 | --- | --- |
 | `/companion:companion hoot` | Turns on Hoot; any other name works the same way |

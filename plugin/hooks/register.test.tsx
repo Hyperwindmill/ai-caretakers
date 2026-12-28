@@ -19,7 +19,7 @@ function engine($: any, on: any, drawn: boolean | { isDrawn: boolean }, files: R
   const file = (path: string) => files[path] ?? (path.startsWith('/home/me/') ? undefined : FILES[path.split('/companions/hoot/')[1] ?? ''])
   calls.clock = mock.clock(on)
   mock.env(on, { HOME: '/home/me' })
-  on('fs.exists', (_: any, e: any) => ({ value: file(e.path) !== undefined }))
+  on('fs.exists', (_: any, e: any) => ({ value: file(e.path) !== undefined || /\/companions$/.test(e.path) }))
   on('fs.read', (_: any, e: any) => ({ value: file(e.path) }))
   on('tool.register', (_: any, e: any) => ({ value: { tool: e.name } }))
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
@@ -174,4 +174,84 @@ test('the avatar is where it was put, on this computer, until it is sent back to
   await activate($, 'hoot')
   expect((await scene()).includes('viewBox="0 0 1600 1000"')).toBe(true)
   await ui.unmount()
+})
+
+// The menu above the prompt, over an engine that also lists folders.
+const BAND = {
+  plugin: 'companion', component: 'AbovePrompt', requestId: 'above', surface: 'desktop',
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 80, scroll: { offset: 0, bodyRows: 10, contentRows: 1 }, view: {} },
+} as const
+async function menu($: any, on: any) {
+  const own = '/home/me/.claude/companions/mia'
+  const files: Record<string, string> = {
+    [`${own}/companion.json`]: '{"name":"Mia","role":"Tester: a cat"}',
+    [`${own}/persona.md`]: 'Be curious.',
+    [`${own}/poses/idle.svg`]: pose('mia'),
+  }
+  const calls = engine($, on, true, files)
+  on('fs.list', (_: any, e: any) => ({ value: (e.path.startsWith('/home/me/') ? ['mia', 'spot.json'] : ['hoot', 'kit.py']).map(name => ({ name, kind: 'dir' })) }))
+  const toasts: string[] = []
+  on('ui.toast', (_: any, e: any) => (toasts.push(String(e.text)), { value: undefined }))
+  const session = mock.session(on)
+  let held: unknown[] = []
+  on('session.messages', () => ({ value: held }) as any)
+  on('prompt.submit', (_: any, e: any) => ({ text: e.text }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount(BAND)
+  const sent = () => session.appended().map((r: any) => JSON.stringify(r))
+  return {
+    calls, files, toasts, ui, sent, own,
+    select: async () => ((await ui.find({ type: 'Select' })) as any)?.props,
+    turn: async () => { await $.prompt.submit({ text: 'hi', origin: { kind: 'human' } }); held = sent().map((s: string) => JSON.parse(s).message ?? JSON.parse(s)) },
+  }
+}
+
+test('the menu lists every companion, and a pick changes the avatar at once and the model at the next prompt', async ($, on) => {
+  const m = await menu($, on)
+  expect((await m.select()).options).toEqual([{ value: 'off', label: 'Off' }, { value: 'hoot', label: 'Hoot' }, { value: 'mia', label: 'Mia · Tester' }])
+  expect((await m.select()).value).toBe('off')
+  await m.ui.select({ key: 'companion', value: 'mia' })
+  expect((await m.select()).value).toBe('mia')
+  expect(m.calls).toEqual(['theme.set'])
+  expect(m.sent().length).toBe(0)
+  await m.turn()
+  expect(m.sent().length).toBe(1)
+  expect(m.sent()[0]!.includes('Be curious.')).toBe(true)
+  await m.turn()
+  expect(m.sent().length).toBe(1) // told once
+
+  // Back to one the conversation already holds: it is told again.
+  await m.ui.select({ key: 'companion', value: 'hoot' })
+  await m.turn()
+  await m.ui.select({ key: 'companion', value: 'mia' })
+  await m.turn()
+  expect(m.sent().length).toBe(3)
+  expect(m.sent()[2]!.includes('Be curious.')).toBe(true)
+
+  await m.ui.select({ key: 'companion', value: 'off' })
+  expect((await m.select()).value).toBe('off')
+  expect(m.calls.slice(-2)).toEqual(['ui.close', 'theme.clear'])
+  await m.turn()
+  expect(m.sent()[3]!.includes('with no persona')).toBe(true)
+  await m.ui.unmount()
+})
+
+test('picks undone before a prompt tell the model nothing', async ($, on) => {
+  const m = await menu($, on)
+  await m.ui.select({ key: 'companion', value: 'hoot' })
+  await m.ui.select({ key: 'companion', value: 'off' })
+  await m.turn()
+  expect(m.sent().length).toBe(0)
+  await m.ui.unmount()
+})
+
+test('one that cannot be loaded leaves the companion as it was, and the skill keeps the menu right', async ($, on) => {
+  const m = await menu($, on)
+  await activate($, 'hoot')
+  expect((await m.select()).value).toBe('hoot')
+  delete m.files[`${m.own}/poses/idle.svg`]
+  await m.ui.select({ key: 'companion', value: 'mia' })
+  expect((await m.select()).value).toBe('hoot')
+  expect(m.toasts.length).toBe(1)
+  await m.ui.unmount()
 })
