@@ -11,14 +11,42 @@ avatar lives behind the conversation and shows what the session is doing.
 The picture above is their group portrait. In the app they are drawn more simply,
 and they move:
 
-| | Companion | Job |
-| --- | --- | --- |
-| <img src="plugin/companions/hoot/poses/plan.svg" width="130" alt="Hoot, an owl, following a route on a map"> | **Hoot**, the owl | Plans the work: the goal, the steps, the risks |
-| <img src="plugin/companions/chip/poses/working.svg" width="130" alt="Chip, a beaver in a hard hat, hammering a log"> | **Chip**, the beaver | Builds it, one log at a time |
-| <img src="plugin/companions/scout/poses/working.svg" width="130" alt="Scout, a hound, searching with a magnifying glass"> | **Scout**, the hound | Tracks bugs down to their cause |
-| <img src="plugin/companions/quibble/poses/working.svg" width="130" alt="Quibble, a hedgehog with a monocle, marking a page in red"> | **Quibble**, the hedgehog | Reviews the code and lets nothing slide |
-| <img src="plugin/companions/scratch/poses/working.svg" width="130" alt="Scratch, a cat with a beanie and headphones, at a turntable"> | **Scratch**, the alley cat | Spars with people who make music |
-| <img src="plugin/companions/chief/poses/working.svg" width="130" alt="Chief, a tiger in a pinstripe suit, sorting cards by priority"> | **Chief**, the tiger | Keeps the whole picture and says what comes first |
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="plugin/companions/hoot/poses/plan.svg" width="150" alt="Hoot, an owl, following a route on a map"><br>
+      <b>Hoot</b>, the owl<br>
+      Plans the work: the goal, the steps, the risks
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="plugin/companions/chip/poses/working.svg" width="150" alt="Chip, a beaver in a hard hat, hammering a log"><br>
+      <b>Chip</b>, the beaver<br>
+      Builds it, one log at a time
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="plugin/companions/scout/poses/working.svg" width="150" alt="Scout, a hound, searching with a magnifying glass"><br>
+      <b>Scout</b>, the hound<br>
+      Tracks bugs down to their cause
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="plugin/companions/quibble/poses/working.svg" width="150" alt="Quibble, a hedgehog with a monocle, marking a page in red"><br>
+      <b>Quibble</b>, the hedgehog<br>
+      Reviews the code and lets nothing slide
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="plugin/companions/scratch/poses/working.svg" width="150" alt="Scratch, a cat with a beanie and headphones, at a turntable"><br>
+      <b>Scratch</b>, the alley cat<br>
+      Spars with people who make music
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="plugin/companions/chief/poses/working.svg" width="150" alt="Chief, a tiger in a pinstripe suit, sorting cards by priority"><br>
+      <b>Chief</b>, the tiger<br>
+      Keeps the whole picture and says what comes first
+    </td>
+  </tr>
+</table>
 
 They talk to you in your language. The character stays in the tone: it is told
 to keep out of your code and commits.
