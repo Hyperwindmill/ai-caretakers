@@ -330,9 +330,9 @@ shared.
 - **The persona goes with every message**, as system prompt, so none of what the
   Claude Code side does about switches and compaction is needed.
 - The agent may have no pose tool, so the persona says "if you have it".
-- **The workspace is left out**: it is for sessions without caretaker, whose agents
-  have a folder of their own. `workspace` in `companion.json` is kept when the page
-  saves.
+- **The workspace is not supported here yet**, an open question: it is the companion's
+  own folder, not the agent's working directory, and a page may read only the folders
+  its plugin declares. `workspace` in `companion.json` is kept when the page saves.
 - `wander` in `settings.json` (from the companions app) counts here too; the plugin's
   own options, `seat`, `packs` and the spot do not reach caretaker.
 - The backdrop covers only the messages, so it is often narrower than the scene's

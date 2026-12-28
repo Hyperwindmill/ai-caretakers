@@ -48,8 +48,7 @@ export async function readDrawings(read: Read, poses: string[]): Promise<Record<
   return Object.fromEntries(drawn.filter((d): d is [string, string] => d[1] !== null))
 }
 
-// The workspace is left out: it is for sessions without caretaker, whose agents
-// have a folder of their own.
+// The companion's workspace is left out: not supported in caretaker yet.
 export async function readPack(id: string, isOwn: boolean): Promise<Active> {
   const read = reader(id, isOwn)
   const [text, persona] = await Promise.all([read('companion.json'), read('persona.md')])
