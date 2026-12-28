@@ -37,13 +37,14 @@ def log(x, y, w=60, h=18, rot=0, cls=""):
             f'<ellipse cx="{w / 2 - 6}" cy="0" rx="6" ry="{h / 2}" fill="{CREAM}" stroke="{INK}" stroke-width="2.5"/><ellipse cx="{w / 2 - 6}" cy="0" rx="2.4" ry="{h / 5:.1f}" fill="none" stroke="{DARK}" stroke-width="1.8"/></g></g>')
 
 
-TAIL = (f'<g class="tail"><ellipse cx="160" cy="146" rx="17" ry="32" fill="{DARK}" transform="rotate(32 160 146)"/>'
-        + line("M150,132 l24,10 M145,144 l24,10 M156,122 l22,10 M166,122 l-18,40 M177,130 l-18,38", 2, FUR) + "</g>")
+# The root of the tail stays inside the body, and the tail turns around it: no pose or swing can detach it.
+TAIL = (f'<g class="tail"><g transform="translate(130 162) rotate(45)"><path d="M-8,0 C-9,-9 -17,-20 -17,-40 C-17,-58 -9,-67 0,-67 C9,-67 17,-58 17,-40 C17,-20 9,-9 8,0 Q0,8 -8,0 Z" fill="{DARK}"/>'
+        + line("M-13,-27 L8,-10 M-15,-42 L13,-21 M-12,-55 L15,-35 M13,-27 L-8,-10 M15,-42 L-13,-21 M12,-55 L-15,-35", 2, FUR) + "</g></g>")
 
 
 def beaver(title, *, css="", eyes=EYES, brows=BROWS, mouth=MOUTH, arms=ARMS, hat=HELMET, back="", front=""):
     """The one character. A pose fills the slots; it never redraws the rest."""
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img"><title>Chip, {title}</title><style>.b{{transform-origin:100px 178px}}.tail{{transform-origin:140px 172px}}.hat{{transform-origin:100px 72px}}{css}</style>
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img"><title>Chip, {title}</title><style>.b{{transform-origin:100px 178px}}.tail{{transform-origin:130px 162px}}.hat{{transform-origin:100px 72px}}{css}</style>
 <ellipse class="shadow" cx="100" cy="179" rx="48" ry="5" fill="{INK}" opacity=".15"/>{back}<g class="b">{TAIL}
 <circle cx="58" cy="82" r="11" fill="{FUR}"/><circle cx="58" cy="82" r="5" fill="{DARK}"/><circle cx="142" cy="82" r="11" fill="{FUR}"/><circle cx="142" cy="82" r="5" fill="{DARK}"/>
 <path d="M100,52 C140,52 146,84 148,112 C152,150 138,176 100,176 C62,176 48,150 52,112 C54,84 60,52 100,52 Z" fill="{FUR}"/>

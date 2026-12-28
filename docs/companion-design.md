@@ -219,6 +219,7 @@ is in English; a companion still talks to people in their language.
 | `scout` | hound | debugger | `trail`, `gotcha` |
 | `quibble` (was `puntiglio`) | hedgehog | reviewer | `outrage`, `approved` |
 | `scratch` | alley cat | studio sparring partner, for music | `scratch`, `ears-down` |
+| `chief` | tiger in a suit | chief of staff, sets priorities across jobs | `call`, `handled` |
 
 The old names still activate the renamed two. A session where one was already
 active keeps it: the session's state holds the whole pack. A cat that tests

@@ -1,4 +1,4 @@
-"""What the generators of Chip, Scout and Scratch share: strokes, the pack check, the preview.
+"""What the generators of Chip, Scout, Scratch and Chief share: strokes, the pack check, the preview.
 
 Quibble's generator stands alone on purpose: it is the example that
 companion-create reads, and a person's pack has no kit beside it.
