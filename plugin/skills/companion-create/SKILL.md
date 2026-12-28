@@ -7,6 +7,18 @@ Create a companion pack. What the user already said: $ARGUMENTS
 
 The packs folder is `~/.claude/companions` (or the folder the plugin's `packs` option names); create it if it is missing, and write there with its absolute path. A pack is `<packs>/<id>/`, where `<id>` is a lowercase slug (`a-z`, `0-9`, `-`). `${CLAUDE_PLUGIN_ROOT}/companions/quibble/` is a working example, with its generator: read it first. Never write in the plugin's own folder, which an update replaces, unless the user is developing the plugin itself. Never overwrite an existing pack without the user's yes, and say so when a name is already one of the plugin's: the user's pack takes its place.
 
+## In caretaker
+
+You are in caretaker, not in Claude Code, when your instructions say that you are a caretaker agent, or when you read this with `read_skill`. Then this section wins over the rest; in Claude Code, skip it.
+
+- The names above that start with a dollar sign were not filled in. Take what the user already said from the chat.
+- **Check first that you can write in the packs folder**, before any question. With the `bash` tool you can: `mkdir -p ~/.claude/companions`. Without it, your file tools reach only your working directory, so it has to be `~/.claude/companions` itself. If neither holds, stop: tell the user to give this agent the `bash` tool, or to use an agent whose working directory is `~/.claude/companions`, with `read_file` and `write`. In that folder, give the file tools paths like `<id>/persona.md`: they do not understand `~`.
+- The example is among the plugins caretaker downloaded: `ls -d "${CARETAKER_HOME:-$HOME/.caretaker}"/plugin-cache/*/plugin/companions/quibble`. If it is not there, or you have no `bash`, go on without it: what follows says all that a pack needs.
+- With no `bash`, or no `python3`, write no `poses.py`. Write the drawings yourself, one file at a time: `idle.svg` first, then each other pose as a copy of it where only the eyes, mouth, arms, props and motion change. Then read every file again and go through the list of step 4 by eye, and tell the user that no program checked them.
+- Leave `workspace` out of `companion.json`: caretaker does not support it yet.
+- The user looks at the poses in caretaker's **Companions** page, which shows each one, moving. There is no need to give them `preview.html`.
+- To hand it over, say: choose it from the **Companion** menu above the message box, where it shows up once this turn ends; change its texts in the Companions page. If they see neither, the plugin's switch in Settings → Plugins is off. The same companion is there in Claude Code on this computer. Skip `/companion:companion`, `mcp__companion__app` and the companions app: they are not here.
+
 ## 1. Ask who it is
 
 Ask in the user's language, **one question at a time**, each with a default they can accept (the question tool, if you have it, with your proposal as the first option). Skip what they already told you. Never answer for them: with no answer, stop here.
