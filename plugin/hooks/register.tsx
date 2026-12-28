@@ -1,9 +1,9 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Active, AppLink, Mood, Pack, Settings, Spot, Walk } from '../types'
+import type { Active, AppLink, Choice, Mood, Pack, Settings, Spot, Walk } from '../types'
 import { docsIn, isAppUrl, mark, refreshNote, toPack, toSettings, verdict } from './app'
-import { STATE_POSES, currentId, currentPose, isSlug, personaSection, workspaceNote } from './pack'
+import { STATE_POSES, currentId, currentPose, isSlug, personaSection, toChoice, workspaceNote } from './pack'
 import { backdropScene } from './scene'
 import { REST, goBack, hurryHome, isHome, land, setOut, spotAt, toSpot } from './wander'
 
@@ -17,12 +17,17 @@ const TOOL = 'mcp__companion__pose'
 const ACTIVATE = 'mcp__companion__activate'
 const APP = 'mcp__companion__app'
 const PAGE = ['index.html', 'app.css', 'app.js'] // the app's own files, in the plugin's app folder
+const OFF = 'off' // the word that turns the companion off, here and in the skill
 const FLASH_MS = 8000 // how long an expressive pose or an error stays up
 
 const active = atom({ plugin: 'companion', key: 'active' } as const, null as Active | null, { shape: 'active-1' })
 // The active companion's id, kept with the conversation: the rest of the state
 // ends with the process, and a session opened again starts from this.
 const who = atom({ plugin: 'companion', key: 'who' } as const, '', { shape: 'who-1' })
+// The companion the model was last told it is, '' for none. The menu changes the
+// companion with no word to the model, so the next prompt has to tell it.
+const told = atom({ plugin: 'companion', key: 'told' } as const, null as string | null, { shape: 'told-1' })
+const roster = atom({ plugin: 'companion', key: 'roster' } as const, [] as Choice[], { shape: 'roster-1' })
 const mood = atom({ plugin: 'companion', key: 'mood' } as const, { state: 'idle', flash: null } as Mood, { shape: 'mood-1' })
 const spot = atom({ plugin: 'companion', key: 'spot' } as const, null as Spot | null, { shape: 'spot-1' })
 const walk = atom({ plugin: 'companion', key: 'walk' } as const, REST as Walk, { shape: 'walk-1' })
@@ -85,6 +90,20 @@ async function packsIn($: any, folder: string): Promise<string[]> {
   const ids: string[] = []
   for (const { name } of await $.fs.list(folder)) if (isSlug(name) && (await $.fs.exists(`${folder}/${name}/companion.json`))) ids.push(name)
   return ids
+}
+
+// What the menu offers: the shipped companions, then the person's own; one of
+// theirs under a shipped name takes its place.
+async function listChoices($: any, own: string) {
+  const found = new Map<string, Choice>()
+  for (const folder of [`${$.plugin.root}/companions`, own]) {
+    for (const id of await packsIn($, folder).catch(() => [])) {
+      const meta = await readJson($, `${folder}/${id}/companion.json`).catch(() => null)
+      if (meta && id !== OFF) found.set(id, toChoice(id, meta))
+    }
+  }
+  const now = [...found.values()]
+  if (JSON.stringify(now) !== JSON.stringify(await read($, roster))) await update($, roster, () => now)
 }
 
 // Writes into `dir` what the app is made of: the page with the shipped
@@ -221,6 +240,44 @@ async function leave($: any, was: Active | null, options: Record<string, unknown
   if (was && options.seat !== 'pane') await $.theme.clear()
 }
 
+const quiet = (m: Mood): Mood => ({ ...m, flash: null }) // a line belongs to the companion that said it
+
+async function turnOn($: any, a: Active, options: Record<string, unknown>) {
+  await update($, active, () => a)
+  await update($, who, () => a.id, { lasts: 'transcript' })
+  await update($, mood, quiet)
+  await offerTool($, a)
+  await show($, a, options)
+}
+
+async function turnOff($: any, options: Record<string, unknown>) {
+  const was = await read($, active)
+  await update($, active, () => null)
+  await update($, who, () => '', { lasts: 'transcript' })
+  await update($, mood, quiet)
+  await update($, walk, () => REST)
+  await leave($, was, options)
+}
+
+const isHomeless = (a: Active): boolean => (a.folder ? !a.folder.isThere : a.workspace === true)
+
+// A pick from the menu, one at a time: the avatar changes at once, the model
+// hears of it with the next prompt.
+let picking: Promise<void> = Promise.resolve()
+function pick($: any, id: string, options: Record<string, unknown>): Promise<void> {
+  picking = picking.then(async () => {
+    const now = await chosen($, options)
+    if (id === OFF) return turnOff($, now)
+    const a = await load($, await home($, options), id)
+    await turnOn($, a, now)
+    if (isHomeless(a)) $.ui.toast(`${a.name}'s workspace is missing on this computer. Ask Claude to set its folder.`)
+  }).catch(() => {
+    $.ui.toast(`The companion "${id}" could not be loaded.`)
+    $.ui.invalidate('ui.render') // the menu goes back to the one that is on
+  })
+  return picking
+}
+
 const isPath = (path: string) => /^(\/|[A-Za-z]:[\\/])/.test(path)
 
 // How long the avatar stays put: at home, then away.
@@ -260,10 +317,19 @@ async function keepPersona($: any) {
   keeping = true
   try {
     const a = await read($, active)
-    if (a) await resendPersona($, a)
+    if ((a?.id ?? '') !== ((await read($, told)) ?? '')) await tellSwitch($, a)
+    else if (a) await resendPersona($, a)
   } finally {
     keeping = false
   }
+}
+
+async function tellSwitch($: any, a: Active | null) {
+  const text = a
+    ? `The user just picked the companion ${a.name} from the menu above the prompt. It takes the place of any companion before it. Answer what they ask in character; no separate greeting.\n\n${personaSection(a, TOOL)}`
+    : 'The user turned the companion off from the menu above the prompt. From now on answer as yourself, with no persona. No need to mention it.'
+  await $.session.append({ message: { type: 'user', content: [{ type: 'text', text }] } })
+  await update($, told, () => a?.id ?? '', { lasts: 'transcript' })
 }
 
 async function resendPersona($: any, a: Active) {
@@ -323,6 +389,11 @@ export const register: Register = (on, options) => {
       },
     })
     const a = (await read($, active)) ?? (await comeBack($, await home($, options))) // after a reload, or a session opened again
+    if ((await read($, told)) === null) { // a new session, or one from before there was a menu
+      const id = await read($, who)
+      await update($, told, () => id, { lasts: 'transcript' })
+    }
+    await listChoices($, await home($, options)).catch(() => undefined)
     if (a) {
       await offerTool($, a)
       void show($, a, await chosen($, options)) // a resume brings no theme back
@@ -354,12 +425,9 @@ export const register: Register = (on, options) => {
   // the persona reaches it as the tool's result.
   on('tool.run', { tool: ACTIVATE }, async ($, e) => {
     const name = String((e as unknown as { name?: string }).name ?? '').trim().toLowerCase()
-    if (name === 'off') {
-      const was = await read($, active)
-      await update($, active, () => null)
-      await update($, who, () => '', { lasts: 'transcript' })
-      await update($, walk, () => REST)
-      await leave($, was, await chosen($, options))
+    if (name === OFF) {
+      await turnOff($, await chosen($, options))
+      await update($, told, () => '', { lasts: 'transcript' })
       return say('The companion is off: from now on answer as yourself, with no persona. Say so in one line.')
     }
     const own = await home($, options)
@@ -369,11 +437,9 @@ export const register: Register = (on, options) => {
     if (!isSlug(id)) return { deny: `"${id}" is not a companion name.` }
     const a = await load($, own, id)
     const app = await appLink($, own)
-    await update($, active, () => a)
-    await update($, who, () => a.id, { lasts: 'transcript' })
-    await offerTool($, a)
-    await show($, a, now)
-    const missing = (a.folder ? !a.folder.isThere : a.workspace) ? `Then tell them, in one plain line, that your workspace is missing on this computer, and that they can name a folder for it, once. When they do, call ${APP} with action "workspace", that folder as \`dir\` and ["${a.id}"] as \`ids\`.` : ''
+    await turnOn($, a, now)
+    await update($, told, () => a.id, { lasts: 'transcript' })
+    const missing = isHomeless(a) ? `Then tell them, in one plain line, that your workspace is missing on this computer, and that they can name a folder for it, once. When they do, call ${APP} with action "workspace", that folder as \`dir\` and ["${a.id}"] as \`ids\`.` : ''
     return say([personaSection(a, TOOL), 'The companion is now active. Greet the user in character, in one line.', missing, app ? refreshNote(app, APP) : ''].filter(Boolean).join('\n\n'))
   }).catch((_, e) => ({ deny: `The companion "${(e as unknown as { name?: string }).name}" could not be loaded: is its folder there, with companion.json, persona.md and poses/idle.svg? If the person made it on another computer, the companion-app skill brings it here.` }))
 
@@ -438,12 +504,31 @@ export const register: Register = (on, options) => {
   }).catch(($, e, next) => next(e))
 
   on('session.state', async ($, e, next) => {
-    if (await read($, active)) {
-      const state: Mood['state'] = e.status === 'busy' ? 'working' : e.status
-      await update($, mood, m => (m.state === state ? m : { ...m, state }))
-      if (state !== 'idle') await comeHome($)
-    }
+    const state: Mood['state'] = e.status === 'busy' ? 'working' : e.status
+    await update($, mood, m => (m.state === state ? m : { ...m, state })) // also with none on: one picked mid-turn starts right
+    if (state !== 'idle' && (await read($, active))) await comeHome($)
+    if (state === 'idle') await listChoices($, await home($, options)) // a turn may have made a companion, or brought one here
     return next(e)
+  }).catch(($, e, next) => next(e))
+
+  // The menu, above the message box.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const choices = await read($, roster)
+    if (e.props.hasSurvey || e.props.view.agentId !== undefined || !choices.length) return next(e)
+    const a = await read($, active)
+    const { Box, Select } = $.ui.resolve(e)
+    const listed = !a || choices.some(c => c.id === a.id) ? choices : [...choices, toChoice(a.id, a)] // its folder may be gone
+    return (
+      <Box>
+        <Select
+          key="companion"
+          label="Companion"
+          options={[{ value: OFF, label: 'Off' }, ...listed.map(c => ({ value: c.id, label: c.label }))]}
+          value={a?.id ?? OFF}
+          onSelect={id => pick($, id, options)}
+        />
+      </Box>
+    )
   })
 
   on('tool.call', async ($, e, next) => {

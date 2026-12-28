@@ -296,3 +296,23 @@ the chat (`ui.pointer`, desktop only) moves the avatar there.
   underneath near the top.
 - Any click on the bare backdrop moves it. That is accepted: another click fixes it.
 - If this is not enough, the next idea is a small pane with `placement: "widget"`.
+
+## The menu above the message box (built 2026-12-28, not yet seen in the desktop app)
+
+A mod cannot add an entry to a session's properties, so the switch is a row of its
+own: a `Select` in `AbovePrompt`, on every surface that draws one.
+
+- **A pick costs no turn.** The avatar changes at once. The model is told with the
+  next prompt, or the next tool call if a turn is running, by a row the person does
+  not see. It carries the new persona, or says there is none any more.
+- `told` is the companion the model last heard it is. The row goes out only when that
+  differs from the one that is on, so picks undone before a prompt say nothing, and
+  going back to an earlier companion is told again even if its persona is still in
+  the conversation. It is kept with the conversation, like `who`.
+- A pick does not bring this computer up to date from the companions app, as the
+  command does: that takes the model a few tool calls before it can answer.
+- The list is read at the start of a session and each time a turn ends, so a companion
+  just made shows up. The label takes the job from the role when it opens with a
+  short one ("Planner: ...").
+- Seen running in a real terminal session: on, from one to another, off, and a pick
+  made just before closing, told after the session was opened again.

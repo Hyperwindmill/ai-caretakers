@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { currentId, currentPose, isSlug, personaSection } from './pack'
+import { currentId, currentPose, isSlug, personaSection, toChoice } from './pack'
 
 test('a name is a slug or refused', async () => {
   expect(isSlug('hoot')).toBe(true)
@@ -27,4 +27,10 @@ test('the persona lists only the expressive poses the pack draws', async () => {
 
 test('a renamed companion still answers to its old name', async () => {
   expect([currentId('gufo'), currentId('puntiglio'), currentId('scout'), currentId('constructor')]).toEqual(['hoot', 'quibble', 'scout', 'constructor'])
+})
+
+test('the menu names a companion, with its job when the role opens with a short one', async () => {
+  expect(toChoice('hoot', { name: 'Hoot', role: 'Planner: a calm owl' }).label).toBe('Hoot · Planner')
+  expect(toChoice('mio', { role: 'a very calm owl' }).label).toBe('mio')
+  expect(toChoice('x', { name: 'X', role: 'Someone with a great deal to say: yes' }).label).toBe('X')
 })

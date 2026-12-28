@@ -1,4 +1,4 @@
-import type { Active, Mood } from '../types'
+import type { Active, Choice, Mood } from '../types'
 
 export const STATE_POSES = ['idle', 'working', 'waiting', 'error'] as const
 
@@ -11,6 +11,14 @@ export function isSlug(name: string): boolean {
 // Shipped companions that were renamed: the old name still activates them.
 const RENAMED: Record<string, string> = { gufo: 'hoot', puntiglio: 'quibble' }
 export const currentId = (id: string): string => (Object.hasOwn(RENAMED, id) ? RENAMED[id]! : id)
+
+// How the menu lists a companion: its name, and its job when the role opens with
+// a short one ("Planner: a calm owl...").
+export function toChoice(id: string, meta: { name?: unknown; role?: unknown }): Choice {
+  const name = String(meta.name ?? '').trim() || id
+  const [job = '', ...rest] = String(meta.role ?? '').split(':')
+  return { id, label: rest.length && job.trim() && job.length <= 28 ? `${name} · ${job.trim()}` : name }
+}
 
 // What the pane draws now: a live flash wins, else the state pose; a pose the
 // pack does not draw falls back to idle.
