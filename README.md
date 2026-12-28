@@ -6,9 +6,9 @@
 
 Companions for Claude Code: small animated animals, each with a job and a
 personality. Turn one on and the session takes on its role and voice, while its
-avatar lives behind the conversation and shows what the session is doing.
+avatar shows what the session is doing.
 
-The picture above is their group portrait. In the app they are drawn more simply,
+The picture above is their group portrait. As avatars they are drawn more simply,
 and they move:
 
 <table>
@@ -59,9 +59,14 @@ In a terminal, with [Claude Code](https://code.claude.com/docs) installed:
 claude plugin install companion --marketplace Hyperwindmill/ai-caretakers
 ```
 
-Then open a new local session, in the Code tab of the Claude desktop app or in
-the terminal. The avatar lives behind the conversation in the desktop app; where
-that cannot be drawn, it gets a pane of its own.
+Then open a new local session. The personality and the menu to choose a companion
+are the same everywhere; the avatar depends on where you are:
+
+| Where | The avatar |
+| --- | --- |
+| Claude desktop app, Code tab | Lives behind the conversation |
+| VS Code | Has a panel of its own |
+| Terminal | Is not drawn |
 
 To update:
 
@@ -102,10 +107,10 @@ put it back in its corner.
 
 Run `/plugin configure companion@ai-caretakers` in Claude Code.
 
-- **Where the avatar lives**: behind the conversation (default), or in a pane
-  beside the chat.
-- **Let the avatar wander**: while the session is idle it now and then peeks from
-  an edge or takes a short stroll. On by default.
+- **Where the avatar lives**: behind the conversation where that can be drawn
+  (default), or always in a panel of its own.
+- **Let the avatar wander**: behind the conversation, while the session is idle,
+  it now and then peeks from an edge or takes a short stroll. On by default.
 - **Your companions folder**: `~/.claude/companions`, unless you choose another.
 
 ## Someone else's companion
