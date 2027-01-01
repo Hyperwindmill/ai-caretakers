@@ -357,6 +357,10 @@ the chat, or the persona would go out twice.
 - **One of the two draws.** While the card is on screen the avatar draws nothing and
   takes no walks. Both hear the agent's pose at once and keep their own clock, so when
   the panel opens or closes the other goes on for the time that is left.
+- **Where it lives is the person's choice**, as with Claude Code's `seat`: a second
+  menu, with the panel first. Behind the chat, the card keeps only name and role. It is
+  caretaker's own choice and follows the person between agents; `seat` in
+  `settings.json` is Claude Code's. A caretaker with no panel gets no such menu.
 - What both need is in `companion.ts`. It and `avatar` import from `@caretaker/ui` only
   names every version has: a missing one stops the whole page. So the avatar reads
   `getContext().panel`, which a caretaker before 0.64 leaves undefined, and not

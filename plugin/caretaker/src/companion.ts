@@ -10,6 +10,11 @@ import { toFlash } from './pose'
 // the older ones.
 export const MENU = 'companion'
 
+// Where the avatar lives, the other menu. In the panel, it still stands behind
+// the chat while the panel's section is out of sight.
+export const SEAT = 'seat'
+export const BEHIND = 'backdrop' // as Claude Code's own option calls it
+
 // Every companion there is, read again when the files may have changed.
 export function useListed(files: number): Listed[] | null {
   const [shipped, setShipped] = useState<Listed[] | null>(null)

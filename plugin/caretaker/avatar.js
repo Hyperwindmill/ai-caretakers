@@ -242,6 +242,8 @@ function toFlash(args, pack, now) {
 
 // plugin/caretaker/src/companion.ts
 var MENU = "companion";
+var SEAT = "seat";
+var BEHIND2 = "backdrop";
 function useListed(files) {
   const [shipped, setShipped] = useState(null);
   const [own, setOwn] = useState(null);
@@ -319,18 +321,26 @@ function useWalk(isQuiet) {
   return walk;
 }
 var isCardShown = () => caretaker2.getContext().panel === true;
+var hasPanel = () => caretaker2.getContext().panel !== void 0;
 function Avatar() {
   const { state } = useSession();
   const choice = useChoice(MENU);
   const files = useFilesVersion();
   const listed = useListed(files);
-  const { pack, isBroken } = usePack(listed?.find((c) => c.id === choice), files);
+  const chosen = listed?.find((c) => c.id === choice);
+  const { pack, isBroken } = usePack(chosen, files);
   const flash = useFlash(pack);
-  const isInPanel = useSyncExternalStore(caretaker2.subscribe, isCardShown);
+  const canSeat = useSyncExternalStore(caretaker2.subscribe, hasPanel);
+  const seat = useChoice(SEAT);
+  const isInPanel = useSyncExternalStore(caretaker2.subscribe, isCardShown) && seat !== BEHIND2;
   const [canWander, setCanWander] = useState2(true);
   useEffect2(() => {
     if (listed) caretaker2.setOptions(MENU, [{ value: OFF, label: "Off" }, ...listed.map((c) => ({ value: c.id, label: c.label }))]);
   }, [listed]);
+  const isSeated = canSeat && !!chosen;
+  useEffect2(() => {
+    caretaker2.setOptions(SEAT, isSeated ? [{ value: "panel", label: "In this panel" }, { value: BEHIND2, label: "Behind the chat" }] : []);
+  }, [isSeated]);
   useEffect2(() => caretaker2.setInstructions(pack ? personaSection(pack, "pose", false) : ""), [pack]);
   useEffect2(() => {
     readSettings().then((s) => setCanWander(s.wander !== false), () => void 0);

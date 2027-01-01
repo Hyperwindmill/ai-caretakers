@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useChoice, useFilesVersion, useSession } from '@caretaker/ui'
 
 import { currentPose } from '../../hooks/pack'
-import { MENU, useFlash, useListed, usePack } from './companion'
+import { BEHIND, MENU, SEAT, useFlash, useListed, usePack } from './companion'
 import { picture } from './packs'
 
 // The companion in caretaker's panel. It only shows: the menu's options and the
@@ -13,9 +13,10 @@ import { picture } from './packs'
 const CSS = `
 .card{box-sizing:border-box;min-height:100%;padding:12px;display:grid;grid-template:"pic line" auto "text text" auto/112px minmax(0,1fr);align-content:center;align-items:center;gap:8px 12px;line-height:1.4}
 .card img{grid-area:pic;display:block;width:100%;aspect-ratio:1}
-.card .text{grid-area:text;overflow-wrap:anywhere}
-.card strong{display:block;font-size:16px}
-.card .role,.note{color:var(--caretaker-muted)}
+.card .text{grid-area:text}
+.text{overflow-wrap:anywhere}
+.text strong{color:var(--caretaker-text);display:block;font-size:16px}
+.role,.note{color:var(--caretaker-muted)}
 .card .line{grid-area:line;margin:0;padding:8px 12px;justify-self:start;overflow-wrap:anywhere;background:var(--caretaker-surface);border:1px solid var(--caretaker-border);border-radius:12px}
 .card:not(.speaks) .line{visibility:hidden}
 .note{margin:0;padding:6px 0}
@@ -32,6 +33,7 @@ const CSS = `
 export default function Card() {
   const { state } = useSession()
   const choice = useChoice(MENU)
+  const isBehind = useChoice(SEAT) === BEHIND
   const files = useFilesVersion()
   const listed = useListed(files)
   const chosen = listed?.find(c => c.id === choice)
@@ -44,7 +46,12 @@ export default function Card() {
   return (
     <>
       <style>{CSS}</style>
-      {pack ? (
+      {pack && isBehind ? (
+        <div className="text note">
+          <strong>{pack.name}</strong>
+          <span className="role">{pack.role}</span>
+        </div>
+      ) : pack ? (
         <div className={line ? 'card speaks' : 'card'}>
           <img src={src} alt={`${pack.name}: ${pose}`} />
           <div className="text">

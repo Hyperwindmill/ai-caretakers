@@ -27,7 +27,8 @@
       }
     ],
     "ui.composer": [
-      { "id": "companion", "type": "select", "label": "Companion", "page": "avatar" }
+      { "id": "companion", "type": "select", "label": "Companion", "page": "avatar" },
+      { "id": "seat", "type": "select", "label": "Where it lives", "page": "avatar", "remember": "all" }
     ],
     "agent.tool": [
       {

@@ -5,7 +5,7 @@ import type { Walk } from '../../types'
 import { currentPose, personaSection } from '../../hooks/pack'
 import { backdropScene } from '../../hooks/scene'
 import { REST, goBack, hurryHome, isHome, setOut } from '../../hooks/wander'
-import { MENU, useFlash, useListed, usePack } from './companion'
+import { BEHIND, MENU, SEAT, useFlash, useListed, usePack } from './companion'
 import { picture, readSettings } from './packs'
 
 const OFF = 'off'
@@ -37,20 +37,30 @@ function useWalk(isQuiet: boolean): Walk {
 // Whether the card in caretaker's panel is on screen. A caretaker before 0.64 has
 // no such panel and says nothing; its `usePanelOpen` cannot be imported there.
 const isCardShown = () => caretaker.getContext().panel === true
+const hasPanel = () => caretaker.getContext().panel !== undefined
 
 export default function Avatar() {
   const { state } = useSession()
   const choice = useChoice(MENU)
   const files = useFilesVersion()
   const listed = useListed(files)
-  const { pack, isBroken } = usePack(listed?.find(c => c.id === choice), files)
+  const chosen = listed?.find(c => c.id === choice)
+  const { pack, isBroken } = usePack(chosen, files)
   const flash = useFlash(pack)
-  const isInPanel = useSyncExternalStore(caretaker.subscribe, isCardShown)
+  const canSeat = useSyncExternalStore(caretaker.subscribe, hasPanel)
+  const seat = useChoice(SEAT)
+  const isInPanel = useSyncExternalStore(caretaker.subscribe, isCardShown) && seat !== BEHIND
   const [canWander, setCanWander] = useState(true)
 
   useEffect(() => {
     if (listed) caretaker.setOptions(MENU, [{ value: OFF, label: 'Off' }, ...listed.map(c => ({ value: c.id, label: c.label }))])
   }, [listed])
+
+  // With no panel, or no companion, there is nothing to choose.
+  const isSeated = canSeat && !!chosen
+  useEffect(() => {
+    caretaker.setOptions(SEAT, isSeated ? [{ value: 'panel', label: 'In this panel' }, { value: BEHIND, label: 'Behind the chat' }] : [])
+  }, [isSeated])
 
   useEffect(() => caretaker.setInstructions(pack ? personaSection(pack, 'pose', false) : ''), [pack])
 
