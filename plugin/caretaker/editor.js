@@ -133,6 +133,7 @@ var GONE = "The files of this companion are gone, or cannot be read. What you ty
 var keyOf = (c) => `${c.isOwn ? "own" : "shipped"}/${c.id}`;
 var CSS = `
 .companions{color-scheme:dark;box-sizing:border-box;max-width:1080px;margin:0 auto;padding:24px clamp(14px,3vw,32px) 48px;font-size:14px;line-height:1.5}
+:root[data-theme=light] .companions{color-scheme:light}
 .companions *{box-sizing:border-box;min-width:0}
 .companions h1{font-size:22px;line-height:1.2;margin:0 0 4px}
 .companions .back+h1{margin-bottom:16px}
@@ -359,7 +360,7 @@ function Editor() {
       /* @__PURE__ */ jsx(Detail, { c: open, work: works[key], files, onWork }, key)
     ] }) : /* @__PURE__ */ jsxs(Fragment, { children: [
       /* @__PURE__ */ jsx("h1", { children: "Companions" }),
-      /* @__PURE__ */ jsx("p", { className: "muted", children: "Choose who is with you from the Companion menu above the message box." }),
+      /* @__PURE__ */ jsx("p", { className: "muted", children: "Choose who is with you from the Companion menu, in the panel beside the chat." }),
       /* @__PURE__ */ jsx("h2", { children: "Yours" }),
       error ? /* @__PURE__ */ jsx("p", { className: "bad", role: "alert", children: error }) : null,
       own?.length ? cards(own) : own ? /* @__PURE__ */ jsxs("p", { className: "muted", children: [

@@ -17,7 +17,7 @@ You are in caretaker, not in Claude Code, when your instructions say that you ar
 - With no `bash`, or no `python3`, write no `poses.py`. Write the drawings yourself, one file at a time: `idle.svg` first, then each other pose as a copy of it where only the eyes, mouth, arms, props and motion change. Then read every file again and go through the list of step 4 by eye, and tell the user that no program checked them.
 - Leave `workspace` out of `companion.json`: caretaker does not support it yet.
 - The user looks at the poses in caretaker's **Companions** page, which shows each one, moving. There is no need to give them `preview.html`.
-- To hand it over, say: choose it from the **Companion** menu above the message box, where it shows up once this turn ends; change its texts in the Companions page. If they see neither, the plugin's switch in Settings → Plugins is off. The same companion is there in Claude Code on this computer. Skip `/companion:companion`, `mcp__companion__app` and the companions app: they are not here.
+- To hand it over, say: choose it from the **Companion** menu in the panel on the right of the chat (above the message box in older versions), where it shows up once this turn ends; change its texts in the Companions page. If they see neither, the plugin's switch in Settings → Plugins is off. The same companion is there in Claude Code on this computer. Skip `/companion:companion`, `mcp__companion__app` and the companions app: they are not here.
 
 ## 1. Ask who it is
 

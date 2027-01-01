@@ -347,3 +347,19 @@ shared.
   hands an agent the text of `SKILL.md` as it is: no plugin path, no arguments, no
   other file. A native agent's file tools stop at its working directory, so it needs
   `bash`, or the companions folder as its working directory.
+
+### In the chat's panel (built 2027-01-01, seen running in its web GUI)
+
+`card` is a second seat, a section of caretaker's panel. It only draws: the menu's
+options and the agent's instructions stay with `avatar`, which is always loaded with
+the chat, or the persona would go out twice.
+
+- **One of the two draws.** While the card is on screen the avatar draws nothing and
+  takes no walks. Both hear the agent's pose at once and keep their own clock, so when
+  the panel opens or closes the other goes on for the time that is left.
+- What both need is in `companion.ts`. It and `avatar` import from `@caretaker/ui` only
+  names every version has: a missing one stops the whole page. So the avatar reads
+  `getContext().panel`, which a caretaker before 0.64 leaves undefined, and not
+  `usePanelOpen`.
+- Checked also on a caretaker before 0.64: it skips `ui.panel` with a warning and the
+  avatar draws as before.

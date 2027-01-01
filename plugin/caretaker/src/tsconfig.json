@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": []
   },
-  "files": ["caretaker-ui.d.ts", "avatar.tsx", "editor.tsx"]
+  "files": ["caretaker-ui.d.ts", "avatar.tsx", "card.tsx", "editor.tsx"]
 }

@@ -11,6 +11,7 @@ const keyOf = (c: Listed) => `${c.isOwn ? 'own' : 'shipped'}/${c.id}`
 
 const CSS = `
 .companions{color-scheme:dark;box-sizing:border-box;max-width:1080px;margin:0 auto;padding:24px clamp(14px,3vw,32px) 48px;font-size:14px;line-height:1.5}
+:root[data-theme=light] .companions{color-scheme:light}
 .companions *{box-sizing:border-box;min-width:0}
 .companions h1{font-size:22px;line-height:1.2;margin:0 0 4px}
 .companions .back+h1{margin-bottom:16px}
@@ -254,7 +255,7 @@ export default function Editor() {
       ) : (
         <>
           <h1>Companions</h1>
-          <p className="muted">Choose who is with you from the Companion menu above the message box.</p>
+          <p className="muted">Choose who is with you from the Companion menu, in the panel beside the chat.</p>
           <h2>Yours</h2>
           {error ? <p className="bad" role="alert">{error}</p> : null}
           {own?.length ? cards(own) : own ? <p className="muted">None yet. Ask an agent that has this plugin to make one with its <code>companion-create</code> skill: it will show up here.</p> : null}

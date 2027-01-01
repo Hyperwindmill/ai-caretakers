@@ -10,7 +10,7 @@ const companions = at('plugin/companions')
 const shipped = readdirSync(companions).filter(id => existsSync(`${companions}/${id}/companion.json`)).sort()
 
 await build({
-  entryPoints: [at('plugin/caretaker/src/avatar.tsx'), at('plugin/caretaker/src/editor.tsx')],
+  entryPoints: ['avatar', 'card', 'editor'].map(page => at(`plugin/caretaker/src/${page}.tsx`)),
   outdir: at('plugin/caretaker'),
   bundle: true,
   format: 'esm',
