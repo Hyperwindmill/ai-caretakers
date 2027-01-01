@@ -95,6 +95,8 @@ function toFlash(args, pack, now) {
 
 // plugin/caretaker/src/companion.ts
 var MENU = "companion";
+var SEAT = "seat";
+var BEHIND = "backdrop";
 function useListed(files) {
   const [shipped, setShipped] = useState(null);
   const [own, setOwn] = useState(null);
@@ -151,9 +153,10 @@ import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 var CSS = `
 .card{box-sizing:border-box;min-height:100%;padding:12px;display:grid;grid-template:"pic line" auto "text text" auto/112px minmax(0,1fr);align-content:center;align-items:center;gap:8px 12px;line-height:1.4}
 .card img{grid-area:pic;display:block;width:100%;aspect-ratio:1}
-.card .text{grid-area:text;overflow-wrap:anywhere}
-.card strong{display:block;font-size:16px}
-.card .role,.note{color:var(--caretaker-muted)}
+.card .text{grid-area:text}
+.text{overflow-wrap:anywhere}
+.text strong{color:var(--caretaker-text);display:block;font-size:16px}
+.role,.note{color:var(--caretaker-muted)}
 .card .line{grid-area:line;margin:0;padding:8px 12px;justify-self:start;overflow-wrap:anywhere;background:var(--caretaker-surface);border:1px solid var(--caretaker-border);border-radius:12px}
 .card:not(.speaks) .line{visibility:hidden}
 .note{margin:0;padding:6px 0}
@@ -169,6 +172,7 @@ var CSS = `
 function Card() {
   const { state } = useSession();
   const choice = useChoice(MENU);
+  const isBehind = useChoice(SEAT) === BEHIND;
   const files = useFilesVersion();
   const listed = useListed(files);
   const chosen = listed?.find((c) => c.id === choice);
@@ -179,7 +183,10 @@ function Card() {
   const src = useMemo2(() => svg && picture(svg), [svg]);
   return /* @__PURE__ */ jsxs(Fragment, { children: [
     /* @__PURE__ */ jsx("style", { children: CSS }),
-    pack ? /* @__PURE__ */ jsxs("div", { className: line ? "card speaks" : "card", children: [
+    pack && isBehind ? /* @__PURE__ */ jsxs("div", { className: "text note", children: [
+      /* @__PURE__ */ jsx("strong", { children: pack.name }),
+      /* @__PURE__ */ jsx("span", { className: "role", children: pack.role })
+    ] }) : pack ? /* @__PURE__ */ jsxs("div", { className: line ? "card speaks" : "card", children: [
       /* @__PURE__ */ jsx("img", { src, alt: `${pack.name}: ${pose}` }),
       /* @__PURE__ */ jsxs("div", { className: "text", children: [
         /* @__PURE__ */ jsx("strong", { children: pack.name }),
