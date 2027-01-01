@@ -111,9 +111,17 @@ The same companions live in caretaker's web GUI and desktop app, as an extension
 1. In **Settings → Plugins**, add this repository as a source.
 2. Turn on the plugin's switch, read what it will be able to do, and confirm.
 
-The **Companion** menu is above the message box, as in Claude Code, and the avatar
-lives behind the messages. caretaker keeps the choice with the conversation and
+The companion has a section in the panel on the right of the chat: the **Companion**
+menu, and under it the avatar with its name, its role and what it says. While that
+section is out of sight, because you closed the panel or are looking at a canvas, the
+avatar lives behind the messages. caretaker keeps the choice with the conversation and
 gives the agent the personality with each message.
+
+| caretaker | What you get |
+| --- | --- |
+| 0.65.0 or later | Everything above |
+| 0.64.0 | The poses an agent chooses show only behind the messages |
+| Earlier | No section: the menu is above the message box, the avatar always behind the messages |
 
 Your own companions are the same ones: both read `~/.claude/companions`. The
 **Companions** page, in caretaker's menu, changes their name, role, personality and

@@ -2,6 +2,8 @@
 declare module '@caretaker/ui' {
   type Encoding = { encoding?: 'utf8' | 'base64' }
   export const caretaker: {
+    getContext(): { panel?: boolean } // whether the panel's sections are on screen; missing before 0.64
+    subscribe(listener: () => void): () => void // calls back when the context changes; returns the way to stop
     setOptions(menu: string, options: { value: string; label: string }[]): void
     setInstructions(text: string): void
     // A refusal is an Error with a `code`: denied, changed, invalid, failed.

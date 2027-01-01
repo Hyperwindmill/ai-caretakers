@@ -9,6 +9,15 @@
         "permissions": ["session:state", "session:instructions", "read:~/.claude/companions"]
       }
     ],
+    "ui.panel": [
+      {
+        "id": "card",
+        "label": "Companion",
+        "entry": "./caretaker/card.js",
+        "height": 260,
+        "permissions": ["session:state", "read:~/.claude/companions"]
+      }
+    ],
     "ui.view": [
       {
         "id": "editor",

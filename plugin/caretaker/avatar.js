@@ -2,8 +2,8 @@
 var define_SHIPPED_default = ["chief", "chip", "hoot", "quibble", "scout", "scratch"];
 
 // plugin/caretaker/src/avatar.tsx
-import { useEffect, useMemo, useRef, useState } from "react";
-import { caretaker as caretaker2, useChoice, useFilesVersion, useSession, useToolCall } from "@caretaker/ui";
+import { useEffect as useEffect2, useMemo as useMemo2, useRef, useState as useState2, useSyncExternalStore } from "react";
+import { caretaker as caretaker2, useChoice, useFilesVersion, useSession } from "@caretaker/ui";
 
 // plugin/hooks/pack.ts
 var STATE_POSES = ["idle", "working", "waiting", "error"];
@@ -153,6 +153,10 @@ function backdropScene(pose, line, walk = REST, now = 0, spot = null) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">${style}<svg x="${part(spot.x)}" y="${part(spot.y)}" width="100%" height="100%" viewBox="${X + SIZE / 2 - W} ${Y + SIZE / 2 - H} ${W} ${H}" ${corner} overflow="visible">${drawing}</svg></svg>`;
 }
 
+// plugin/caretaker/src/companion.ts
+import { useEffect, useMemo, useState } from "react";
+import { useToolCall } from "@caretaker/ui";
+
 // plugin/caretaker/src/packs.ts
 import { caretaker } from "@caretaker/ui";
 
@@ -227,13 +231,17 @@ async function readSettings() {
 }
 var picture = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-// plugin/caretaker/src/avatar.tsx
-import { jsx, jsxs } from "react/jsx-runtime";
-var MENU = "companion";
-var OFF = "off";
+// plugin/caretaker/src/pose.ts
 var FLASH_MS = 8e3;
-var atHome = () => 25e3 + Math.random() * 35e3;
-var away = () => 6e3 + Math.random() * 6e3;
+var LONGEST_LINE = 80;
+function toFlash(args, pack, now) {
+  const { pose, line } = args ?? {};
+  if (!pack || typeof pose !== "string" || !Object.hasOwn(pack.svgs, pose)) return null;
+  return { pose, line: typeof line === "string" ? line.slice(0, LONGEST_LINE) : "", until: now + FLASH_MS };
+}
+
+// plugin/caretaker/src/companion.ts
+var MENU = "companion";
 function useListed(files) {
   const [shipped, setShipped] = useState(null);
   const [own, setOwn] = useState(null);
@@ -271,10 +279,29 @@ function usePack(chosen, files) {
   const current = id && pack?.id === id ? pack : null;
   return { pack: current, isBroken: !current && !!id && broken === id };
 }
-function useWalk(isQuiet) {
-  const [walk, setWalk] = useState(REST);
-  const latest = useRef(REST);
+function useFlash(pack) {
+  const [flash, setFlash] = useState(null);
+  useToolCall("pose", (args) => {
+    const next = toFlash(args, pack, Date.now());
+    if (next && pack) setFlash({ ...next, by: pack.id });
+  });
   useEffect(() => {
+    if (!flash) return;
+    const timer = setTimeout(() => setFlash(null), flash.until - Date.now());
+    return () => clearTimeout(timer);
+  }, [flash]);
+  return flash && flash.by === pack?.id ? flash : null;
+}
+
+// plugin/caretaker/src/avatar.tsx
+import { jsx, jsxs } from "react/jsx-runtime";
+var OFF = "off";
+var atHome = () => 25e3 + Math.random() * 35e3;
+var away = () => 6e3 + Math.random() * 6e3;
+function useWalk(isQuiet) {
+  const [walk, setWalk] = useState2(REST);
+  const latest = useRef(REST);
+  useEffect2(() => {
     const go = (next) => {
       setWalk(latest.current = next);
     };
@@ -291,41 +318,31 @@ function useWalk(isQuiet) {
   }, [isQuiet]);
   return walk;
 }
+var isCardShown = () => caretaker2.getContext().panel === true;
 function Avatar() {
   const { state } = useSession();
   const choice = useChoice(MENU);
   const files = useFilesVersion();
   const listed = useListed(files);
   const { pack, isBroken } = usePack(listed?.find((c) => c.id === choice), files);
-  const [flash, setFlash] = useState(null);
-  const [canWander, setCanWander] = useState(true);
-  const id = pack?.id;
-  useEffect(() => {
+  const flash = useFlash(pack);
+  const isInPanel = useSyncExternalStore(caretaker2.subscribe, isCardShown);
+  const [canWander, setCanWander] = useState2(true);
+  useEffect2(() => {
     if (listed) caretaker2.setOptions(MENU, [{ value: OFF, label: "Off" }, ...listed.map((c) => ({ value: c.id, label: c.label }))]);
   }, [listed]);
-  useEffect(() => caretaker2.setInstructions(pack ? personaSection(pack, "pose", false) : ""), [pack]);
-  useEffect(() => {
+  useEffect2(() => caretaker2.setInstructions(pack ? personaSection(pack, "pose", false) : ""), [pack]);
+  useEffect2(() => {
     readSettings().then((s) => setCanWander(s.wander !== false), () => void 0);
   }, [files]);
-  useToolCall("pose", (args) => {
-    const { pose, line } = args ?? {};
-    if (!pack || typeof pose !== "string" || !Object.hasOwn(pack.svgs, pose)) return;
-    setFlash({ by: pack.id, pose, line: typeof line === "string" ? line.slice(0, 80) : "", until: Date.now() + FLASH_MS });
-  });
-  useEffect(() => {
-    if (!flash) return;
-    const timer = setTimeout(() => setFlash(null), flash.until - Date.now());
-    return () => clearTimeout(timer);
-  }, [flash]);
-  const shown = flash && flash.by === id ? flash : null;
-  const walk = useWalk(!!pack && state === "idle" && !shown && canWander);
-  const scene = useMemo(() => {
-    if (!pack) return null;
+  const walk = useWalk(!!pack && state === "idle" && !flash && canWander && !isInPanel);
+  const scene = useMemo2(() => {
+    if (!pack || isInPanel) return null;
     const now = Date.now();
-    const { pose, line } = currentPose({ state, flash: shown }, pack.svgs, now);
+    const { pose, line } = currentPose({ state, flash }, pack.svgs, now);
     return { src: picture(backdropScene(pack.svgs[pose], line, walk, now)), alt: `${pack.name}: ${pose}` };
-  }, [pack, state, shown, walk]);
-  if (isBroken) return /* @__PURE__ */ jsxs("p", { style: { position: "absolute", insetInline: 0, bottom: 12, margin: 0, textAlign: "center", color: "var(--caretaker-muted)" }, children: [
+  }, [pack, state, flash, walk, isInPanel]);
+  if (isBroken && !isInPanel) return /* @__PURE__ */ jsxs("p", { style: { position: "absolute", insetInline: 0, bottom: 12, margin: 0, textAlign: "center", color: "var(--caretaker-muted)" }, children: [
     "The companion “",
     choice,
     "” could not be read."

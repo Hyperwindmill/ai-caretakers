@@ -1,6 +1,6 @@
 {
   "name": "companion",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "A companion beside the chat: a persona with a role and an animated avatar that shows what the session is doing.",
   "author": { "name": "Daniele Traverso", "url": "https://github.com/Hyperwindmill" },
   "repository": "https://github.com/Hyperwindmill/ai-caretakers",
